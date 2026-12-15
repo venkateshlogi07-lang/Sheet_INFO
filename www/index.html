@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sheet Info — Live Orders, Sales &amp; Overall Report</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS — PURE WHITE THEME & ANDROID LANDSCAPE FIRST
+       ========================================================================= */
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+
+      --accent: #00adef;
+      --accent-dark: #0284c7;
+      --accent-bg: #f0f9ff;
+      --accent-border: #bae6fd;
+
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+
+      --err: #e11d48;
+      --err-bg: #fff1f2;
+      --err-border: #fecdd3;
+
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --indigo-border: #c7d2fe;
+
+      --sidebar-w: 204px;
+      --sidebar-cw: 54px;
+      --header-h: 44px;
+
+      --r-sm: 6px;
+      --r-md: 10px;
+      --r-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-report: 'Calibri', 'Carlito', 'Segoe UI', Roboto, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+      overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* =========================================================================
+       2. APP SHELL: FIXED 44PX HEADER + COLLAPSIBLE LEFT SIDEBAR + WORKSPACE
+       ========================================================================= */
+    .app-root {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Fixed 44px Top Header */
+    .top-header {
+      height: var(--header-h);
+      min-height: var(--header-h);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 45;
+      flex-shrink: 0;
+    }
+
+    .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .hdr-brand { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .hdr-brand-name { font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+    .page-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-bg); color: var(--accent-dark); border: 1px solid var(--accent-border);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 10px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600; color: var(--text-2);
+      white-space: nowrap;
+    }
+    .sync-pill:hover { border-color: var(--accent); color: var(--text); }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: var(--r-sm);
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-2); display: inline-flex; align-items: center; justify-content: center;
+      position: relative; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-dark); }
+
+    .notif-badge {
+      position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px;
+      padding: 0 4px; border-radius: 999px; background: var(--err); color: #fff;
+      font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      border: 2px solid #fff;
+    }
+    .notif-badge.hidden { display: none; }
+
+    /* Body below header */
+    .app-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Collapsible Left Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      transition: width 0.16s ease;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      z-index: 40;
+    }
+    .sidebar.collapsed { width: var(--sidebar-cw); }
+
+    .side-top { padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .side-bottom { padding: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
+    .side-sec {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); padding: 4px 6px 1px;
+    }
+
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .side-sec,
+    .sidebar.collapsed .sheet-meta,
+    .sidebar.collapsed .sync-extra { display: none; }
+
+    .nav-btn {
+      display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 9px;
+      border-radius: var(--r-sm); font-size: 12.5px; font-weight: 600;
+      color: var(--text-2); border: 1px solid transparent; width: 100%; text-align: left;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { background: var(--bg); color: var(--text); border-color: var(--border); }
+    .nav-btn.active { background: var(--accent-bg); color: var(--accent-dark); border-color: var(--accent-border); }
+    .sidebar.collapsed .nav-btn { justify-content: center; padding: 0; }
+
+    .sheet-card-btn {
+      display: flex; flex-direction: column; gap: 3px; padding: 8px 9px;
+      border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--border);
+      text-align: left; width: 100%; box-shadow: var(--shadow-sm);
+    }
+    .sheet-card-btn:hover { border-color: var(--accent); }
+    .sheet-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .sheet-card-left { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; }
+    .sheet-meta { font-size: 10.5px; color: var(--muted); display: flex; flex-direction: column; gap: 1px; }
+    .sidebar.collapsed .sheet-card-btn { padding: 8px 0; align-items: center; }
+    .sidebar.collapsed .sheet-card-top { justify-content: center; }
+
+    .sync-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
+      padding: 7px 8px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .sync-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+    .countdown { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--text); }
+    .sync-btns { display: flex; gap: 5px; }
+    .sidebar.collapsed .sync-card { padding: 4px; align-items: center; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); display: inline-block; }
+    .dot.live { background: var(--ok); }
+    .dot.sample { background: var(--warn); }
+    .dot.error { background: var(--err); }
+    .dot.syncing { background: var(--accent); animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.4; } }
+
+    .btn-exit { color: var(--err); border-color: var(--err-border); background: var(--err-bg); }
+    .btn-exit:hover { background: #ffe4e6; color: #be123c; }
+
+    /* =========================================================================
+       3. BUTTONS, INPUTS & FILTER BARS
+       ========================================================================= */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 32px; padding: 0 10px; border-radius: var(--r-sm);
+      font-size: 12px; font-weight: 600; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface); border-color: var(--border-strong); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .btn-ok:hover { background: #047857; }
+    .btn-sm { min-height: 28px; padding: 0 8px; font-size: 11.5px; }
+
+    .sel, .inp, .ta {
+      min-height: 32px; padding: 0 9px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--bg);
+      font-size: 12px; font-weight: 600; color: var(--text); outline: none;
+    }
+    .ta { padding: 8px; font-family: var(--font-mono); font-size: 11px; resize: vertical; }
+    .sel:focus, .inp:focus, .ta:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 173, 239, 0.16); }
+
+    .filter-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; padding: 7px 10px; margin-bottom: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+    }
+    .f-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .pill-grp { display: inline-flex; gap: 2px; background: var(--subtle); padding: 2px; border-radius: var(--r-sm); }
+    .pill-btn { padding: 4px 9px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-2); min-height: 28px; }
+    .pill-btn.active { background: #fff; color: var(--accent-dark); box-shadow: var(--shadow-sm); }
+
+    /* Searchable Customer Combobox */
+    .combo-wrap { position: relative; min-width: 205px; max-width: 260px; }
+    .combo-box {
+      display: flex; align-items: center; background: var(--bg);
+      border: 1.5px solid var(--accent); border-radius: var(--r-sm);
+      padding: 0 7px; min-height: 32px;
+    }
+    .combo-inp { width: 100%; border: none; outline: none; font-size: 12px; font-weight: 600; background: transparent; padding: 0 5px; }
+    .combo-dd {
+      position: absolute; top: calc(100% + 3px); left: 0; right: 0;
+      background: var(--bg); border: 1px solid var(--border-strong);
+      border-radius: var(--r-md); box-shadow: var(--shadow-lg);
+      max-height: 210px; overflow-y: auto; z-index: 55; display: none;
+    }
+    .combo-dd.open { display: block; }
+    .combo-opt {
+      padding: 8px 10px; font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border-bottom: 1px solid var(--subtle);
+    }
+    .combo-opt:hover, .combo-opt.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 700; }
+
+    .spin { animation: spin 0.85s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* =========================================================================
+       4. WORKSPACE & SETUP BANNER
+       ========================================================================= */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 10px 12px 28px;
+      background: var(--bg);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .welcome-card {
+      max-width: 660px; margin: 16px auto; background: var(--bg);
+      border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+      padding: 18px 20px; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .welcome-head { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+    /* =========================================================================
+       5. PAGE 1: CUSTOMER ORDERS (NO KPI CARDS)
+       ========================================================================= */
+    .orders-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 12px; align-items: start; max-width: 1700px; margin: 0 auto;
+    }
+    .orders-grid.single { grid-template-columns: minmax(0, 1fr); max-width: 960px; }
+    @media (max-width: 600px) { .orders-grid { grid-template-columns: 1fr; } }
+
+    .cust-block {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 10px 12px; box-shadow: var(--shadow-sm);
+    }
+    .cust-block.hl-new { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.14); }
+    .cust-block.hl-updated { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.14); }
+
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ord-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 13.5px; }
+    .ord-tbl td { padding: 5px 8px; vertical-align: middle; }
+    .ord-cell { border: 1px solid #0f172a; }
+    .ord-hdr td { font-weight: 700; background: var(--surface); }
+    .ord-item.item-new td { background: var(--ok-bg); }
+    .ord-item.item-updated td { background: var(--warn-bg); }
+    .ord-rem td { border: none !important; padding: 6px 3px 1px; text-align: left; color: var(--text-2); white-space: pre-wrap; font-size: 12.5px; }
+    .tl { text-align: left; }
+    .tc { text-align: center; }
+
+    .tag {
+      display: inline-block; font-family: var(--font-sans); font-size: 10px; font-weight: 700;
+      padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle;
+    }
+    .tag-wh { background: var(--accent-bg); color: var(--accent-dark); border: 1px solid var(--accent-border); }
+    .tag-rep { background: var(--indigo-bg); color: var(--indigo); border: 1px solid var(--indigo-border); }
+    .tag-new { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); text-transform: uppercase; }
+    .tag-upd { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); text-transform: uppercase; }
+
+    /* =========================================================================
+       6. PAGE 2 & 3: SALES REPORT & OVERALL REPORT (#00ADEF BORDERS)
+       ========================================================================= */
+    .report-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 12px 14px; box-shadow: var(--shadow-sm);
+      max-width: 1400px; margin: 0 auto 12px;
+    }
+    .sr-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 13.5px; background: #fff; }
+    .sr-tbl th, .sr-tbl td { border: 1.5px solid #00adef; padding: 6px 8px; text-align: center; vertical-align: middle; }
+    .sr-tbl th { font-weight: 700; background: #f0f9ff; color: var(--text); }
+    .sr-tbl tr.gt-row td { font-weight: 700; background: var(--surface); font-size: 14px; }
+    .sr-tbl tr.click-row { cursor: pointer; }
+    .sr-tbl tr.click-row:hover td { background: var(--surface); }
+    .exp-row td { background: var(--surface) !important; padding: 10px !important; text-align: left !important; }
+
+    .inner-tbl { width: 100%; border-collapse: collapse; font-family: var(--font-report); font-size: 12.5px; background: #fff; }
+    .inner-tbl th, .inner-tbl td { border: 1px solid #bae6fd; padding: 4px 7px; text-align: center; }
+    .inner-tbl th { background: #f0f9ff; font-weight: 700; }
+    .inner-tbl td:first-child, .inner-tbl th:first-child { text-align: left; font-weight: 600; }
+
+    .chart-card { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; background: #fff; }
+    .chart-tip {
+      position: fixed; pointer-events: none; z-index: 95; display: none;
+      background: #0f172a; color: #fff; padding: 5px 8px; border-radius: 5px; font-size: 11px;
+    }
+
+    /* =========================================================================
+       7. MODALS, DRAWERS, TOASTS (STRICT display:none WHEN CLOSED)
+       ========================================================================= */
+    .toast-wrap {
+      position: fixed; top: 50px; right: 12px; z-index: 90;
+      display: flex; flex-direction: column; gap: 6px; max-width: 360px; width: calc(100% - 24px); pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto; background: #fff; border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent); border-radius: var(--r-md);
+      padding: 8px 11px; box-shadow: var(--shadow-lg); cursor: pointer;
+    }
+    .toast.ok { border-left-color: var(--ok); }
+    .toast.warn { border-left-color: var(--warn); }
+    .toast.err { border-left-color: var(--err); }
+
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 80;
+      display: none; align-items: center; justify-content: center; padding: 10px;
+    }
+    .backdrop.open { display: flex; }
+    .backdrop.drawer { justify-content: flex-end; padding: 0; }
+
+    .modal-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--r-lg);
+      box-shadow: var(--shadow-lg); width: 100%; max-width: 640px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-card.sm { max-width: 390px; }
+
+    .drawer-panel {
+      width: 430px; max-width: 94vw; height: 100%; max-height: 100vh; background: #fff;
+      border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .m-hdr, .m-ftr {
+      padding: 9px 14px; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
+    }
+    .m-hdr { border-bottom: 1px solid var(--border); }
+    .m-ftr { border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .m-body {
+      padding: 12px 14px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fg { display: flex; flex-direction: column; gap: 4px; }
+    .fg label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+
+    .code-box {
+      background: #0f172a; color: #e2e8f0; font-family: var(--font-mono);
+      font-size: 11px; padding: 9px; border-radius: var(--r-sm); overflow-x: auto; white-space: pre; max-height: 150px;
+    }
+    .diag-log {
+      background: #0f172a; color: #cbd5e1; font-family: var(--font-mono);
+      font-size: 11px; padding: 8px 10px; border-radius: var(--r-sm);
+      max-height: 120px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+    }
+    .diag-banner {
+      padding: 8px 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); display: none;
+    }
+    .diag-banner.show { display: block; }
+    .diag-banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: #065f46; }
+    .diag-banner.err { background: var(--err-bg); border-color: var(--err-border); color: #9f1239; }
+
+    .notif-card {
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 9px 10px;
+      background: #fff; display: flex; flex-direction: column; gap: 4px;
+    }
+    .notif-card.unread { border-left: 4px solid var(--accent); background: #fcfdff; }
+    .notif-card.click { cursor: pointer; }
+    .notif-card.click:hover { border-color: var(--accent); }
+    .notif-ul { list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--text-2); }
+    .notif-ul li::before { content: "• "; color: var(--accent); font-weight: 800; }
+
+    .exit-screen {
+      position: fixed; inset: 0; background: #fff; z-index: 100;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 12px; padding: 20px;
+    }
+    .exit-screen.open { display: flex; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      html, body { height: auto !important; overflow: visible !important; }
+      .no-print { display: none !important; }
+      .app-root, .app-body, .workspace { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+      .orders-grid { display: block !important; }
+      .cust-block, .report-card { border: none !important; box-shadow: none !important; padding: 0 0 12px 0 !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <!-- FIXED 44PX TOP HEADER BAR -->
+    <header class="top-header no-print">
+      <div class="hdr-left">
+        <button id="btnToggleSide" type="button" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="hdr-brand">
+          <svg width="26" height="26" viewBox="0 0 44 44" fill="none" aria-label="Sheet Info Logo">
+            <rect x="1" y="1" width="42" height="42" rx="10" fill="#F0F9FF" stroke="#00ADEF" stroke-width="2"/>
+            <path d="M10 28 L22 34 L34 28" stroke="#0284C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10 22 L22 28 L34 22" stroke="#00ADEF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 10 L34 16 L22 22 L10 16 Z" fill="#0F172A"/>
+          </svg>
+          <span class="hdr-brand-name">Sheet Info</span>
+        </div>
+
+        <span id="hdrPageBadge" class="page-badge">Customer Orders</span>
+      </div>
+
+      <div class="hdr-right">
+        <button id="btnHdrSyncPill" type="button" class="sync-pill" title="Open Google Sheet Settings">
+          <span id="hdrDot" class="dot"></span>
+          <span id="hdrStatusText">Not Connected</span>
+          <span id="hdrCountdown" style="font-variant-numeric:tabular-nums;font-weight:800;color:var(--text);">05:00</span>
+        </button>
+
+        <button id="btnNotifBell" type="button" class="icon-btn" title="Notifications" aria-label="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="notifBadge" class="notif-badge hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN BODY: SIDEBAR + WORKSPACE -->
+    <div class="app-body">
+      <!-- COLLAPSIBLE LEFT SIDEBAR -->
+      <aside id="sidebar" class="sidebar no-print">
+        <div class="side-top">
+          <div class="side-sec">Navigation</div>
+          <button id="navOrders" type="button" class="nav-btn active" title="Customer Orders">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+              <line x1="9" y1="12" x2="15" y2="12"></line>
+              <line x1="9" y1="16" x2="13" y2="16"></line>
+            </svg>
+            <span class="nav-label">Customer Orders</span>
+          </button>
+
+          <button id="navReport" type="button" class="nav-btn" title="Sales Report">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M18 20V10"></path>
+              <path d="M12 20V4"></path>
+              <path d="M6 20v-6"></path>
+            </svg>
+            <span class="nav-label">Report</span>
+          </button>
+
+          <button id="navOverall" type="button" class="nav-btn" title="Overall Report">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="nav-label">Overall Report</span>
+          </button>
+
+          <div class="side-sec" style="margin-top:4px;">Google Sheets</div>
+          <button id="btnGoogleSheet" type="button" class="sheet-card-btn" title="Google Sheet Settings">
+            <div class="sheet-card-top">
+              <div class="sheet-card-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.1">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="8" y1="13" x2="16" y2="13"></line>
+                  <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+                <span class="nav-label">Google Sheet</span>
+              </div>
+              <span id="sideDot" class="dot"></span>
+            </div>
+            <div class="sheet-meta">
+              <span id="sideModeText">Not Connected</span>
+              <span id="sideLastSync">Last: —</span>
+            </div>
+          </button>
+
+          <div class="sync-card">
+            <div class="sync-row sync-extra">
+              <span>Auto-Sync</span>
+              <span id="sideCountdown" class="countdown">05:00</span>
+            </div>
+            <div class="sync-btns">
+              <button id="btnSyncNow" type="button" class="btn btn-accent btn-sm" style="flex:1;" title="Sync Now">
+                <svg id="syncSpinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"></path>
+                  <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"></path>
+                  <polyline points="21 3 21 8 16 8"></polyline>
+                  <polyline points="3 21 3 16 8 16"></polyline>
+                </svg>
+                <span class="nav-label">Sync Now</span>
+              </button>
+              <button id="btnPauseSync" type="button" class="btn btn-sm sync-extra">Pause</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-bottom">
+          <button id="btnLandscape" type="button" class="nav-btn" title="Landscape Fullscreen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+            <span class="nav-label">Landscape</span>
+          </button>
+          <button id="btnExit" type="button" class="nav-btn btn-exit" title="Exit Sheet Info">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span class="nav-label">Exit</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- WORKSPACE -->
+      <main class="workspace">
+        <!-- WELCOME / SETUP BANNER (SHOWN WHEN NO SHEET CONFIGURED) -->
+        <section id="viewWelcome" class="welcome-card">
+          <div class="welcome-head">
+            <svg width="36" height="36" viewBox="0 0 44 44" fill="none">
+              <rect x="1" y="1" width="42" height="42" rx="10" fill="#F0F9FF" stroke="#00ADEF" stroke-width="2"/>
+              <path d="M10 28 L22 34 L34 28" stroke="#0284C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M10 22 L22 28 L34 22" stroke="#00ADEF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M22 10 L34 16 L22 22 L10 16 Z" fill="#0F172A"/>
+            </svg>
+            <div>
+              <h1 style="font-size:16px;font-weight:800;">Welcome to Sheet Info</h1>
+              <p style="font-size:12px;color:var(--text-2);">Connect your Google Sheet (<strong>Sheet1</strong> Pending Orders &amp; <strong>Sheet2</strong> Sales Data) for live 5-minute auto-sync.</p>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--text-2);line-height:1.55;">
+            <p>• <strong>Public Sheet URL / ID:</strong> Share your Google Sheet as <em>"Anyone with the link — Viewer"</em>.</p>
+            <p>• <strong>Private Apps Script Web App:</strong> Deploy our 1-click <code>doGet()</code> script for private sheets.</p>
+            <p>• <strong>Offline CSV / Paste:</strong> Import <code>Sheet1.csv</code> &amp; <code>Sheet2.csv</code> or paste data anytime.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;">
+            <button id="btnWelcomeConnect" type="button" class="btn btn-accent" style="min-height:36px;padding:0 16px;">Connect Google Sheet</button>
+            <button id="btnWelcomeCsv" type="button" class="btn" style="min-height:36px;">Import CSV / Paste</button>
+          </div>
+        </section>
+
+        <!-- PAGE 1: CUSTOMER ORDERS (NO KPI CARDS) -->
+        <section id="viewOrders" style="display:none;">
+          <div class="filter-bar no-print">
+            <div class="f-grp">
+              <select id="whSelect" class="sel" title="Warehouse Code">
+                <option value="__ALL__">All Warehouses</option>
+              </select>
+              <select id="repSelect" class="sel" title="Sales Rep (SlpName)">
+                <option value="__ALL__">All Sales Reps</option>
+              </select>
+              <div class="combo-wrap" id="custCombo">
+                <div class="combo-box">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00adef" stroke-width="2.4">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input id="custSearch" type="text" class="combo-inp" value="All Customers (Select All)" autocomplete="off" />
+                </div>
+                <div id="custDropdown" class="combo-dd"></div>
+              </div>
+              <button id="btnResetFilters" type="button" class="btn btn-sm">Reset Filters</button>
+            </div>
+            <div class="f-grp">
+              <button id="btnOrdersWA" type="button" class="btn btn-sm">Copy WhatsApp</button>
+              <button id="btnOrdersXls" type="button" class="btn btn-accent btn-sm">Export .xls</button>
+            </div>
+          </div>
+
+          <div id="ordersGrid" class="orders-grid"></div>
+          <div id="ordersEmpty" style="display:none;text-align:center;padding:32px;color:var(--muted);">No matching orders for the selected filters.</div>
+        </section>
+
+        <!-- PAGE 2: REPORT — SALES REPORT -->
+        <section id="viewReport" style="display:none;">
+          <div class="filter-bar no-print" style="max-width:920px;margin:0 auto 10px;">
+            <span id="srDatePill" class="page-badge">As of --/--/--</span>
+            <div class="f-grp">
+              <button id="btnSrXls" type="button" class="btn btn-accent btn-sm">Export / Share .xls</button>
+              <button id="btnSrPrint" type="button" class="btn btn-sm">Print</button>
+            </div>
+          </div>
+          <div class="report-card" style="max-width:920px;">
+            <div class="tbl-wrap">
+              <table class="sr-tbl">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="width:34%;">Product Name</th>
+                    <th colspan="2">Pending Order</th>
+                    <th id="thSalesAsOf" rowspan="2" style="width:26%;">Total Sales as of --/--/--</th>
+                  </tr>
+                  <tr>
+                    <th style="width:20%;">South TN</th>
+                    <th style="width:20%;">North TN</th>
+                  </tr>
+                </thead>
+                <tbody id="srBody"></tbody>
+              </table>
+            </div>
+            <div style="margin-top:8px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span>MT values (Tata kosh &amp; Durashine Supreme Coils direct Qty; others WeightInKgs &divide; 1000).</span>
+              <span id="srMaxDelDate"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: OVERALL REPORT -->
+        <section id="viewOverall" style="display:none;">
+          <div class="filter-bar no-print">
+            <div class="f-grp">
+              <div class="pill-grp">
+                <button id="btnOvLive" type="button" class="pill-btn active">Live Sheet</button>
+                <button id="btnOvMerged" type="button" class="pill-btn">Live + Saved History</button>
+              </div>
+              <span id="ovHistCount" class="page-badge" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok);">0 days saved</span>
+              <select id="ovPreset" class="sel">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="month">This Month</option>
+              </select>
+              <select id="ovWh" class="sel">
+                <option value="__ALL__">All Warehouses</option>
+                <option value="91">91 — South TN</option>
+                <option value="102">102 — North TN</option>
+              </select>
+            </div>
+            <div class="f-grp">
+              <button id="btnOvCsv" type="button" class="btn btn-sm">Export .csv</button>
+              <button id="btnOvXls" type="button" class="btn btn-accent btn-sm">Export .xls</button>
+            </div>
+          </div>
+
+          <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;max-width:1400px;margin-left:auto;margin-right:auto;flex-wrap:wrap;gap:6px;">
+            <div class="pill-grp">
+              <button id="tabOvDaily" type="button" class="pill-btn active">1. Daily Order Log</button>
+              <button id="tabOvGroup" type="button" class="pill-btn">2. 7 Item Groups &times; Warehouse + Chart</button>
+            </div>
+            <span style="font-size:11px;color:var(--muted);">Tap any date row to expand 7 Item Groups &times; Warehouse matrix</span>
+          </div>
+
+          <div id="ovDailyCard" class="report-card">
+            <div class="tbl-wrap">
+              <table class="sr-tbl">
+                <thead id="ovDailyHead"></thead>
+                <tbody id="ovDailyBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="ovGroupCard" class="report-card" style="display:none;">
+            <div class="tbl-wrap">
+              <table class="sr-tbl">
+                <thead id="ovGroupHead"></thead>
+                <tbody id="ovGroupBody"></tbody>
+              </table>
+            </div>
+            <div class="chart-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                <strong style="font-size:12.5px;">Daily Trend: Logged MT vs Sold MT</strong>
+                <div style="display:flex;gap:12px;font-size:11.5px;font-weight:600;">
+                  <span><i style="display:inline-block;width:10px;height:10px;background:#00adef;border-radius:2px;margin-right:4px;"></i>Logged (MT)</span>
+                  <span><i style="display:inline-block;width:10px;height:10px;background:#059669;border-radius:2px;margin-right:4px;"></i>Sold (MT)</span>
+                </div>
+              </div>
+              <div id="ovChartWrap" style="width:100%;overflow-x:auto;"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- CHART TOOLTIP & TOASTS -->
+  <div id="chartTip" class="chart-tip"></div>
+  <div id="toastWrap" class="toast-wrap no-print"></div>
+
+  <!-- NOTIFICATIONS DRAWER -->
+  <div id="notifDrawer" class="backdrop drawer no-print">
+    <div class="drawer-panel">
+      <div class="m-hdr">
+        <div>
+          <strong style="font-size:14px;">Notifications (Cross-Sheet)</strong>
+          <div style="font-size:11px;color:var(--muted);">1 consolidated alert per customer (Sheet1 + Sheet2)</div>
+        </div>
+        <button id="btnCloseNotif" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="m-hdr" style="background:#fff;flex-wrap:wrap;">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button id="btnChime" type="button" class="btn btn-sm">Chime: ON</button>
+          <button id="btnSimChange" type="button" class="btn btn-sm" style="display:none;color:var(--accent-dark);border-color:var(--accent-border);background:var(--accent-bg);">Simulate Change</button>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button id="btnMarkRead" type="button" class="btn btn-sm">Mark Read</button>
+          <button id="btnClearNotifs" type="button" class="btn btn-sm btn-exit">Clear</button>
+        </div>
+      </div>
+      <div id="notifList" class="m-body"></div>
+    </div>
+  </div>
+
+  <!-- GOOGLE SHEET CONNECTION MODAL (FITS 360PX LANDSCAPE HEIGHT) -->
+  <div id="sheetModal" class="backdrop no-print">
+    <div class="modal-card">
+      <div class="m-hdr">
+        <strong style="font-size:14px;">Google Sheet Connection &amp; Diagnostics</strong>
+        <button id="btnCloseSheet" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="m-body">
+        <div class="pill-grp" style="width:100%;">
+          <button id="mTabPublic" type="button" class="pill-btn active" style="flex:1;">1. Public URL / ID</button>
+          <button id="mTabScript" type="button" class="pill-btn" style="flex:1;">2. Apps Script (/exec)</button>
+          <button id="mTabCsv" type="button" class="pill-btn" style="flex:1;">3. Offline CSV / Paste</button>
+        </div>
+
+        <!-- TAB 1: PUBLIC URL / ID -->
+        <div id="mPanelPublic" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="fg">
+            <label for="mSheetUrl">Google Sheet URL or Spreadsheet ID</label>
+            <input id="mSheetUrl" type="text" class="inp" placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0.../edit" />
+          </div>
+          <div class="form-grid">
+            <div class="fg"><label for="mTab1">Sheet 1 Tab Name</label><input id="mTab1" type="text" class="inp" value="Sheet1" /></div>
+            <div class="fg"><label for="mTab2">Sheet 2 Tab Name</label><input id="mTab2" type="text" class="inp" value="Sheet2" /></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: APPS SCRIPT WEB APP -->
+        <div id="mPanelScript" style="display:none;flex-direction:column;gap:8px;">
+          <div class="fg">
+            <label for="mScriptUrl">Apps Script Web App URL (ends with /exec)</label>
+            <input id="mScriptUrl" type="text" class="inp" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <details style="border:1px solid var(--border);border-radius:var(--r-sm);padding:7px;background:var(--surface);">
+            <summary style="font-size:11.5px;font-weight:700;color:var(--accent-dark);cursor:pointer;">Show &amp; Copy Google Apps Script Code</summary>
+            <pre class="code-box" style="margin-top:6px;">function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var s1 = ss.getSheetByName('Sheet1');
+  var s2 = ss.getSheetByName('Sheet2');
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      sheet1: s1 ? s1.getDataRange().getDisplayValues() : [],
+      sheet2: s2 ? s2.getDataRange().getDisplayValues() : []
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+            <button id="btnCopyScript" type="button" class="btn btn-accent btn-sm" style="margin-top:6px;">Copy Apps Script Code</button>
+          </details>
+        </div>
+
+        <!-- TAB 3: OFFLINE CSV / PASTE -->
+        <div id="mPanelCsv" style="display:none;flex-direction:column;gap:8px;">
+          <div class="form-grid">
+            <div class="fg"><label for="csvFile1">Sheet1 .csv</label><input id="csvFile1" type="file" accept=".csv,text/csv" class="inp" style="padding-top:4px;" /></div>
+            <div class="fg"><label for="csvFile2">Sheet2 .csv (Optional)</label><input id="csvFile2" type="file" accept=".csv,text/csv" class="inp" style="padding-top:4px;" /></div>
+          </div>
+          <div class="fg">
+            <label for="pasteBox">Or Paste Sheet1 TSV/CSV Data</label>
+            <textarea id="pasteBox" class="ta" rows="3" placeholder="Paste rows with headers from Excel/Sheets..."></textarea>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnLoadCsv" type="button" class="btn btn-ok btn-sm">Load CSV / Pasted Data</button>
+            <button id="btnLoadSample" type="button" class="btn btn-sm">Load Sample Data (Test Only)</button>
+            <button id="btnResetApp" type="button" class="btn btn-sm btn-exit">Clear Saved Cache / Reset App</button>
+          </div>
+        </div>
+
+        <div id="mBanner" class="diag-banner"></div>
+
+        <!-- LIVE SYNC & DIAGNOSTICS LOG -->
+        <div class="fg">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label>Sync &amp; Diagnostics Log</label>
+            <button id="btnClearLog" type="button" class="btn btn-sm" style="min-height:22px;font-size:10.5px;">Clear Log</button>
+          </div>
+          <div id="diagLog" class="diag-log">Ready.</div>
+        </div>
+      </div>
+
+      <div class="m-ftr">
+        <button id="btnTestConn" type="button" class="btn btn-sm">Test Connection</button>
+        <button id="btnSaveConnect" type="button" class="btn btn-accent">Save &amp; Connect Live</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXIT CONFIRMATION MODAL -->
+  <div id="exitModal" class="backdrop no-print">
+    <div class="modal-card sm">
+      <div class="m-hdr">
+        <strong style="font-size:14px;">Exit Sheet Info?</strong>
+        <button id="btnCancelExitX" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="m-body">
+        <p style="font-size:12.5px;color:var(--text-2);">Auto-sync will stop cleanly. You can reopen Sheet Info anytime.</p>
+      </div>
+      <div class="m-ftr" style="justify-content:flex-end;">
+        <button id="btnCancelExit" type="button" class="btn btn-sm">Cancel</button>
+        <button id="btnConfirmExit" type="button" class="btn btn-sm btn-exit">Yes, Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXITED SCREEN -->
+  <div id="exitScreen" class="exit-screen">
+    <svg width="48" height="48" viewBox="0 0 44 44" fill="none">
+      <rect x="1" y="1" width="42" height="42" rx="10" fill="#F0F9FF" stroke="#00ADEF" stroke-width="2"/>
+      <path d="M10 28 L22 34 L34 28" stroke="#0284C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10 22 L22 28 L34 22" stroke="#00ADEF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M22 10 L34 16 L22 22 L10 16 Z" fill="#0F172A"/>
+    </svg>
+    <h2 style="font-size:20px;font-weight:800;">Sheet Info Closed</h2>
+    <p style="font-size:12.5px;color:var(--text-2);max-width:300px;">Auto-sync has been stopped.</p>
+    <button id="btnReopen" type="button" class="btn btn-accent">Reopen App</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. CONSTANTS, STORAGE & SAFE DIAGNOSTICS LOGGER
+      // =======================================================================
+      var FIXED_PRODUCTS = [
+        'Durashine',
+        'Durashine Supreme Coils',
+        'Tata shaktee',
+        'Tata shaktee Ridge',
+        'Tata kosh',
+        'Fasteners',
+        'SUNTUF Corrugated Po'
+      ];
+      var ALLOWED_SET = {};
+      for (var fi = 0; fi < FIXED_PRODUCTS.length; fi++) {
+        ALLOWED_SET[FIXED_PRODUCTS[fi].toLowerCase()] = true;
+      }
+      var DIRECT_TON_SET = { 'tata kosh': true, 'durashine supreme coils': true };
+      var SYNC_SECONDS = 300; // 5 minutes
+
+      var KEYS = {
+        CONFIG: 'si_v5_config',
+        SNAP_S1: 'si_v5_snap_s1',
+        SNAP_S2: 'si_v5_snap_s2',
+        NOTIFS: 'si_v5_notifs',
+        HISTORY: 'si_v5_history',
+        CHIME: 'si_v5_chime'
+      };
+
+      var APPS_SCRIPT_CODE =
+        "function doGet() {\n" +
+        "  var ss = SpreadsheetApp.getActiveSpreadsheet();\n" +
+        "  var s1 = ss.getSheetByName('Sheet1');\n" +
+        "  var s2 = ss.getSheetByName('Sheet2');\n" +
+        "  return ContentService\n" +
+        "    .createTextOutput(JSON.stringify({\n" +
+        "      sheet1: s1 ? s1.getDataRange().getDisplayValues() : [],\n" +
+        "      sheet2: s2 ? s2.getDataRange().getDisplayValues() : []\n" +
+        "    }))\n" +
+        "    .setMimeType(ContentService.MimeType.JSON);\n" +
+        "}";
+
+      var diagLines = [];
+      function logDiag(msg) {
+        try {
+          var t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          diagLines.push('[' + t + '] ' + String(msg));
+          if (diagLines.length > 60) diagLines.shift();
+          var box = document.getElementById('diagLog');
+          if (box) {
+            box.textContent = diagLines.join('\n');
+            box.scrollTop = box.scrollHeight;
+          }
+        } catch (e) {}
+      }
+
+      // Global Error Catchers — never fail silently
+      window.onerror = function (msg, src, line) {
+        logDiag('JS ERROR: ' + msg + ' (line ' + line + ')');
+        showToast('App Error', String(msg), 'err');
+      };
+      window.onunhandledrejection = function (ev) {
+        var r = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Unhandled promise rejection';
+        logDiag('ASYNC ERROR: ' + r);
+        showToast('Sync/Async Error', r, 'err');
+      };
+
+      function safeSave(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { logDiag('Storage save error: ' + e.message); }
+      }
+      function safeLoad(k, fb) {
+        try {
+          var raw = localStorage.getItem(k);
+          return raw ? JSON.parse(raw) : fb;
+        } catch (e) {
+          logDiag('Storage read reset for ' + k);
+          try { localStorage.removeItem(k); } catch (e2) {}
+          return fb;
+        }
+      }
+
+      // =======================================================================
+      // 2. APPLICATION STATE
+      // =======================================================================
+      var state = {
+        config: null,
+        activeView: 'orders',
+        modalTab: 'public',
+        rawS1: { headers: [], rows: [] },
+        rawS2: { headers: [], rows: [] },
+        allCustomers: [],
+        filteredCustomers: [],
+        warehouses: [],
+        salesReps: [],
+        selWh: '__ALL__',
+        selRep: '__ALL__',
+        selCust: '__ALL__',
+        salesReport: { rows: [], totals: { o91: 0, o102: 0, cVal: 0 }, maxDate: '' },
+        overall: {
+          liveMap: {},
+          savedMap: {},
+          useMerged: false,
+          hasOtherWh: false,
+          preset: 'all',
+          from: '',
+          to: '',
+          wh: '__ALL__',
+          expanded: {}
+        },
+        autoSync: true,
+        secsLeft: SYNC_SECONDS,
+        timerId: null,
+        isSyncing: false,
+        lastSync: '—',
+        chime: true,
+        notifs: [],
+        hlCust: {},
+        hlItem: {}
+      };
+
+      var el = {};
+
+      // =======================================================================
+      // 3. UTILITIES, PARSERS (RFC-4180 CSV, DATES, NUMBERS)
+      // =======================================================================
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function pad2(n) { return n < 10 ? '0' + n : String(n); }
+      function fmt1(n) { return (Number(n) || 0).toFixed(1); }
+      function fmt2(n) { return (Number(n) || 0).toFixed(2); }
+      function fmtQty(n) {
+        var v = Number(n) || 0;
+        return Math.floor(v) === v ? String(v) : String(parseFloat(v.toFixed(2)));
+      }
+      function isValidProd(p) { return !!ALLOWED_SET[String(p || '').trim().toLowerCase()]; }
+      function isDirectTon(p) { return !!DIRECT_TON_SET[String(p || '').trim().toLowerCase()]; }
+      function whLabel(c) { return c === '91' ? '91 — South TN' : (c === '102' ? '102 — North TN' : (c || 'Other')); }
+
+      function todayISO() {
+        var d = new Date();
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      }
+      function isoToDMY(iso) {
+        return iso && iso.length >= 10 ? (iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4)) : '—';
+      }
+
+      function parseNum(val) {
+        if (val === null || val === undefined) return 0;
+        var s = String(val).trim().replace(/[₹$€£\s]/g, '');
+        if (!s) return 0;
+        var hc = s.indexOf(',') !== -1;
+        var hd = s.indexOf('.') !== -1;
+        if (hc && hd) {
+          s = s.lastIndexOf(',') < s.lastIndexOf('.') ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.');
+        } else if (hc) {
+          s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+        }
+        var n = Number(s);
+        return isFinite(n) ? n : 0;
+      }
+
+      function parseDateISO(val) {
+        if (val === null || val === undefined) return '';
+        var s = String(val).trim();
+        if (!s) return '';
+        var gv = s.match(/^Date\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})/i);
+        if (gv) {
+          var gy = +gv[1], gm = +gv[2] + 1, gd = +gv[3];
+          if (gy >= 1990 && gm >= 1 && gm <= 12 && gd >= 1 && gd <= 31) return gy + '-' + pad2(gm) + '-' + pad2(gd);
+        }
+        if (/^\d{5}(\.\d+)?$/.test(s)) {
+          var ser = Math.floor(Number(s));
+          if (ser > 30000 && ser < 70000) {
+            var dt = new Date(Date.UTC(1899, 11, 30) + ser * 86400000);
+            return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+          }
+        }
+        var iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (iso) {
+          var iy = +iso[1], im = +iso[2], id = +iso[3];
+          if (iy >= 1990 && im >= 1 && im <= 12 && id >= 1 && id <= 31) return iy + '-' + pad2(im) + '-' + pad2(id);
+        }
+        var dmy = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/);
+        if (dmy) {
+          var d = +dmy[1], m = +dmy[2], y = +dmy[3];
+          if (y < 100) y += 2000;
+          if (m > 12 && d <= 12) { var tmp = d; d = m; m = tmp; }
+          if (y >= 1990 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return y + '-' + pad2(m) + '-' + pad2(d);
+        }
+        var ms = Date.parse(s);
+        if (!isNaN(ms)) {
+          var p = new Date(ms);
+          return p.getFullYear() + '-' + pad2(p.getMonth() + 1) + '-' + pad2(p.getDate());
+        }
+        return '';
+      }
+
+      // Full RFC-4180 CSV/TSV parser
+      function parseDelimited(text) {
+        var clean = String(text || '').replace(/^\uFEFF/, '');
+        if (!clean.trim()) return [];
+        var firstLine = clean.split(/\r?\n/)[0] || '';
+        var sep = (firstLine.indexOf('\t') !== -1 && firstLine.indexOf(',') === -1) ? '\t' : ',';
+        var rows = [], row = [], cur = '', inQ = false;
+        for (var i = 0; i < clean.length; i++) {
+          var ch = clean[i], nx = clean[i + 1];
+          if (inQ) {
+            if (ch === '"' && nx === '"') { cur += '"'; i++; }
+            else if (ch === '"') inQ = false;
+            else cur += ch;
+          } else {
+            if (ch === '"') inQ = true;
+            else if (ch === sep) { row.push(cur); cur = ''; }
+            else if (ch === '\r' && nx === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
+            else if (ch === '\n' || ch === '\r') { row.push(cur); rows.push(row); row = []; cur = ''; }
+            else cur += ch;
+          }
+        }
+        if (cur.length || row.length) { row.push(cur); rows.push(row); }
+        return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+      }
+
+      function normalizeTable(raw) {
+        if (!Array.isArray(raw) || !raw.length) return { headers: [], rows: [] };
+        if (!Array.isArray(raw[0]) && typeof raw[0] === 'object' && raw[0] !== null) {
+          var headers = Object.keys(raw[0]);
+          var rows = raw.map(function (obj) {
+            return headers.map(function (h) { return obj[h] !== undefined && obj[h] !== null ? String(obj[h]) : ''; });
+          });
+          return { headers: headers, rows: rows };
+        }
+        return {
+          headers: raw[0].map(function (h) { return String(h == null ? '' : h).trim(); }),
+          rows: raw.slice(1)
+        };
+      }
+
+      function copyText(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+
+      function showToast(title, body, variant, onClick) {
+        try {
+          var wrap = document.getElementById('toastWrap');
+          if (!wrap) return;
+          var t = document.createElement('div');
+          t.className = 'toast ' + (variant || '');
+          t.innerHTML = '<div style="display:flex;justify-content:space-between;gap:6px;"><strong style="font-size:12px;">' + esc(title) + '</strong><span style="color:var(--muted);">✕</span></div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px;">' + esc(body) + '</div>';
+          t.addEventListener('click', function () { if (onClick) onClick(); if (t.parentNode) t.parentNode.removeChild(t); });
+          wrap.appendChild(t);
+          setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 5500);
+        } catch (e) {}
+      }
+
+      function playChime() {
+        if (!state.chime) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          var ctx = new AC(), t = ctx.currentTime;
+          [587.33, 880].forEach(function (f, i) {
+            var o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.1);
+            g.gain.setValueAtTime(0.001, t + i * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.08, t + i * 0.1 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.22);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.24);
+          });
+        } catch (e) {}
+      }
+
+      async function exportFile(filename, content, mimeType) {
+        try {
+          var cap = window.Capacitor && window.Capacitor.Plugins;
+          if (cap && cap.Filesystem && cap.Share) {
+            var b64 = btoa(unescape(encodeURIComponent(content)));
+            var res = await cap.Filesystem.writeFile({ path: filename, data: b64, directory: 'CACHE' });
+            await cap.Share.share({ title: filename, url: res.uri, dialogTitle: 'Share ' + filename });
+            showToast('Shared', filename + ' ready to share.', 'ok');
+            return;
+          }
+          var blob = new Blob([content], { type: mimeType });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Exported', filename + ' downloaded.', 'ok');
+        } catch (e) {
+          copyText(content);
+          showToast('Copied', 'Download blocked; content copied to clipboard.', 'warn');
+        }
+      }
+
+      // =======================================================================
+      // 4. MULTI-TRANSPORT GOOGLE SHEETS SYNC (CAPACITOR -> FETCH -> JSONP)
+      // =======================================================================
+      function extractSheetId(input) {
+        var s = String(input || '').trim();
+        var m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        return m ? m[1] : s;
+      }
+
+      function isPrivateHtml(txt) {
+        var low = String(txt || '').slice(0, 600).toLowerCase();
+        return low.indexOf('<!doctype') !== -1 || low.indexOf('<html') !== -1 || low.indexOf('accounts.google.com') !== -1;
+      }
+
+      function fetchGvizJSONP(sheetId, tabName) {
+        return new Promise(function (resolve, reject) {
+          var cbName = '__sheetInfoCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          var sc = document.createElement('script');
+          var done = false;
+          var timer = setTimeout(function () {
+            if (done) return;
+            done = true; cleanup();
+            reject(new Error('JSONP timeout (12s) for ' + tabName));
+          }, 12000);
+
+          function cleanup() {
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (sc.parentNode) sc.parentNode.removeChild(sc);
+          }
+
+          window[cbName] = function (resp) {
+            if (done) return;
+            done = true; cleanup();
+            try {
+              if (!resp || !resp.table) throw new Error('Invalid GViz JSONP response');
+              var headers = (resp.table.cols || []).map(function (c) { return String(c.label || '').trim(); });
+              var rows = (resp.table.rows || []).map(function (r) {
+                return (r.c || []).map(function (cell) {
+                  if (!cell) return '';
+                  if (cell.f !== undefined && cell.f !== null) return String(cell.f);
+                  return cell.v !== undefined && cell.v !== null ? String(cell.v) : '';
+                });
+              });
+              resolve({ headers: headers, rows: rows });
+            } catch (e) { reject(e); }
+          };
+
+          sc.src = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(sheetId) +
+            '/gviz/tq?tqx=out:json;responseHandler:' + cbName + '&sheet=' + encodeURIComponent(tabName) + '&t=' + Date.now();
+          sc.onerror = function () {
+            if (done) return;
+            done = true; cleanup();
+            reject(new Error('JSONP script blocked or sheet is private (' + tabName + ')'));
+          };
+          document.head.appendChild(sc);
+        });
+      }
+
+      async function fetchPublicTab(sheetId, tabName) {
+        var csvUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(sheetId) +
+          '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(tabName) + '&t=' + Date.now();
+
+        // Attempt 1: CapacitorHttp.get
+        var capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+        if (capHttp && typeof capHttp.get === 'function') {
+          try {
+            logDiag(tabName + ': Attempt 1 (CapacitorHttp.get)...');
+            var res = await capHttp.get({ url: csvUrl });
+            var dataStr = typeof res.data === 'string' ? res.data : JSON.stringify(res.data || '');
+            if (isPrivateHtml(dataStr)) {
+              throw new Error("Google Sheet is private. Change sharing to 'Anyone with the link (Viewer)' or use the Apps Script tab.");
+            }
+            if (res.status >= 200 && res.status < 300) {
+              var t1 = normalizeTable(parseDelimited(dataStr));
+              logDiag(tabName + ': CapacitorHttp OK (' + t1.rows.length + ' rows)');
+              return t1;
+            }
+            throw new Error('HTTP ' + res.status);
+          } catch (e1) {
+            if (String(e1.message).indexOf('private') !== -1) throw e1;
+            logDiag(tabName + ': CapacitorHttp failed (' + e1.message + ')');
+          }
+        }
+
+        // Attempt 2: Standard fetch (NO custom headers)
+        try {
+          logDiag(tabName + ': Attempt 2 (fetch)...');
+          var fRes = await fetch(csvUrl, { redirect: 'follow' });
+          var fTxt = await fRes.text();
+          if (isPrivateHtml(fTxt)) {
+            throw new Error("Google Sheet is private. Change sharing to 'Anyone with the link (Viewer)' or use the Apps Script tab.");
+          }
+          if (fRes.ok) {
+            var t2 = normalizeTable(parseDelimited(fTxt));
+            logDiag(tabName + ': fetch OK (' + t2.rows.length + ' rows)');
+            return t2;
+          }
+          throw new Error('HTTP ' + fRes.status);
+        } catch (e2) {
+          if (String(e2.message).indexOf('private') !== -1) throw e2;
+          logDiag(tabName + ': fetch failed (' + e2.message + ')');
+        }
+
+        // Attempt 3: GViz JSONP <script>
+        logDiag(tabName + ': Attempt 3 (GViz JSONP)...');
+        var t3 = await fetchGvizJSONP(sheetId, tabName);
+        logDiag(tabName + ': JSONP OK (' + t3.rows.length + ' rows)');
+        return t3;
+      }
+
+      async function fetchAppsScript(url) {
+        var sep = url.indexOf('?') !== -1 ? '&' : '?';
+        var fullUrl = url + sep + 't=' + Date.now();
+        var txt = '';
+
+        var capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+        if (capHttp && typeof capHttp.get === 'function') {
+          try {
+            logDiag('Apps Script: Attempt 1 (CapacitorHttp.get)...');
+            var res = await capHttp.get({ url: fullUrl });
+            txt = typeof res.data === 'string' ? res.data : JSON.stringify(res.data || '');
+            if (isPrivateHtml(txt)) throw new Error('Apps Script returned login page. Set deployment access to "Anyone".');
+            if (res.status >= 200 && res.status < 300) {
+              logDiag('Apps Script: CapacitorHttp OK');
+              return parseAppsScriptJson(txt);
+            }
+          } catch (e1) {
+            if (String(e1.message).indexOf('Anyone') !== -1) throw e1;
+            logDiag('Apps Script: CapacitorHttp failed (' + e1.message + ')');
+          }
+        }
+
+        logDiag('Apps Script: Attempt 2 (fetch)...');
+        var fRes = await fetch(fullUrl, { redirect: 'follow' });
+        txt = await fRes.text();
+        if (isPrivateHtml(txt)) throw new Error('Apps Script returned login page. Set deployment access to "Anyone".');
+        if (!fRes.ok) throw new Error('Apps Script HTTP ' + fRes.status);
+        logDiag('Apps Script: fetch OK');
+        return parseAppsScriptJson(txt);
+      }
+
+      function parseAppsScriptJson(txt) {
+        var json = JSON.parse(txt);
+        if (json && (json.sheet1 || json.sheet2)) {
+          return { s1: normalizeTable(json.sheet1 || []), s2: normalizeTable(json.sheet2 || []) };
+        }
+        if (Array.isArray(json)) return { s1: normalizeTable(json), s2: { headers: [], rows: [] } };
+        throw new Error('Apps Script JSON must contain { sheet1: [...], sheet2: [...] }.');
+      }
+
+      async function fetchByConfig(cfg) {
+        if (cfg.mode === 'public') {
+          var id = extractSheetId(cfg.sheetUrl);
+          if (!id) throw new Error('Enter a valid Google Sheet URL or Spreadsheet ID.');
+          var s1 = await fetchPublicTab(id, cfg.tab1 || 'Sheet1');
+          var s2 = { headers: [], rows: [] };
+          try { s2 = await fetchPublicTab(id, cfg.tab2 || 'Sheet2'); }
+          catch (e) { logDiag('Sheet2 optional/skipped: ' + e.message); }
+          return { s1: s1, s2: s2 };
+        }
+        if (cfg.mode === 'script') {
+          var u = String(cfg.scriptUrl || '').trim();
+          if (!u) throw new Error('Enter your Apps Script Web App URL (/exec).');
+          return await fetchAppsScript(u);
+        }
+        if (cfg.mode === 'sample') return getSampleData();
+        return { s1: state.rawS1, s2: state.rawS2 };
+      }
+
+      // =======================================================================
+      // 5. CORE MACRO ENGINES (CUSTOMER ORDERS, SALES REPORT, OVERALL REPORT)
+      // =======================================================================
+      function colsS1(h) {
+        var c = { customer: -1, group: -1, item: -1, qty: -1, weight: -1, stock: -1, slp: -1, comments: -1, wh: -1, delDate: -1 };
+        for (var i = 0; i < h.length; i++) {
+          var k = String(h[i] || '').trim().toLowerCase();
+          if (k === 'customer/vendor name') c.customer = i;
+          else if (k === 'group name') c.group = i;
+          else if (k === 'item/service description') c.item = i;
+          else if (k === 'back qty') c.qty = i;
+          else if (k === 'back qty weightinkgs') c.weight = i;
+          else if (k === 'instock') c.stock = i;
+          else if (k === 'slpname') c.slp = i;
+          else if (k === 'remarks' || k === 'remark' || k === 'comments' || k === 'comment') c.comments = i;
+          else if (k === 'warehouse code' || k === 'whscode' || k === 'warehouse' || k === 'whs') c.wh = i;
+          else if (k === 'delivery date') c.delDate = i;
+        }
+        return c;
+      }
+
+      function colsS2(h) {
+        var c = { group: -1, weight: -1, qty: -1, baseDate: -1, docDate: -1, wh: -1, customer: -1 };
+        for (var i = 0; i < h.length; i++) {
+          var k = String(h[i] || '').trim().toLowerCase();
+          if (k === 'item group' || (c.group === -1 && k === 'group name')) c.group = i;
+          else if (k === 'weightinkgs' || (c.weight === -1 && k === 'weight')) c.weight = i;
+          else if (k === 'qty') c.qty = i;
+          else if (k === 'basedocdate' || k === 'base doc date' || k === 'base docdate') c.baseDate = i;
+          else if (k === 'docdate' || k === 'doc date' || k === 'posting date' || k === 'invoice date') c.docDate = i;
+          else if (k === 'warehouse code' || k === 'whscode' || k === 'warehouse' || k === 'whs') c.wh = i;
+          else if (k === 'customer/vendor name' || k === 'customer name') c.customer = i;
+        }
+        return c;
+      }
+
+      function aggregateOrders(s1, whF, repF) {
+        var c = colsS1(s1.headers);
+        var map = {};
+        var orderKeys = [];
+        for (var i = 0; i < s1.rows.length; i++) {
+          var r = s1.rows[i];
+          var cust = c.customer >= 0 ? String(r[c.customer] || '').trim() : '';
+          var grp = c.group >= 0 ? String(r[c.group] || '').trim() : '';
+          var wh = c.wh >= 0 ? String(r[c.wh] || '').trim() : '';
+          var slp = c.slp >= 0 ? String(r[c.slp] || '').trim() : '';
+          if (!cust || !isValidProd(grp)) continue;
+          if (whF !== '__ALL__' && wh !== whF) continue;
+          if (repF !== '__ALL__' && slp !== repF) continue;
+
+          var qty = c.qty >= 0 ? parseNum(r[c.qty]) : 0;
+          var wt = c.weight >= 0 ? parseNum(r[c.weight]) : 0;
+          var comm = c.comments >= 0 ? String(r[c.comments] || '').trim() : '';
+          var item = c.item >= 0 ? String(r[c.item] || '').trim() : '';
+          var stock = c.stock >= 0 ? String(r[c.stock] || '').trim() : '';
+
+          if (!map[cust]) {
+            map[cust] = { customer: cust, totalQty: 0, totalWeight: 0, slpName: slp, commList: [], commSet: {}, whs: {}, groups: {}, items: {}, itemKeys: [] };
+            orderKeys.push(cust);
+          }
+          var o = map[cust];
+          o.totalQty += qty; o.totalWeight += wt; o.slpName = slp;
+          if (wh) o.whs[wh] = true;
+          o.groups[grp.toLowerCase()] = true;
+          if (comm) {
+            var lc = comm.toLowerCase();
+            if (!o.commSet[lc]) { o.commSet[lc] = true; o.commList.push(comm); }
+          }
+          if (!o.items[item]) {
+            o.items[item] = { item: item, group: grp, qty: 0, weight: 0, inStock: stock };
+            o.itemKeys.push(item);
+          }
+          var it = o.items[item];
+          it.qty += qty; it.weight += wt;
+          if (!it.inStock && stock) it.inStock = stock;
+        }
+        return orderKeys.map(function (k) {
+          var o = map[k];
+          return {
+            customer: o.customer,
+            totalQty: o.totalQty,
+            totalWeight: Number(o.totalWeight.toFixed(2)),
+            slpName: o.slpName,
+            comments: o.commList.join(' | '),
+            warehouses: Object.keys(o.whs).sort(),
+            groups: Object.keys(o.groups),
+            items: o.itemKeys.map(function (ik) {
+              var it = o.items[ik];
+              return { item: it.item, group: it.group, qty: it.qty, weight: Number(it.weight.toFixed(2)), inStock: it.inStock };
+            })
+          };
+        }).sort(function (a, b) {
+          var s = a.slpName.toUpperCase().localeCompare(b.slpName.toUpperCase());
+          return s !== 0 ? s : a.customer.toUpperCase().localeCompare(b.customer.toUpperCase());
+        });
+      }
+
+      function computeSalesReport(s1, s2) {
+        var o91 = {}, o102 = {}, cl = {};
+        FIXED_PRODUCTS.forEach(function (p) { var k = p.toLowerCase(); o91[k] = 0; o102[k] = 0; cl[k] = 0; });
+        var c1 = colsS1(s1.headers), maxIso = '';
+        for (var i = 0; i < s1.rows.length; i++) {
+          var r = s1.rows[i];
+          var grp = c1.group >= 0 ? String(r[c1.group] || '').trim().toLowerCase() : '';
+          var wh = c1.wh >= 0 ? String(r[c1.wh] || '').trim() : '';
+          if (c1.delDate >= 0) { var d = parseDateISO(r[c1.delDate]); if (d && d > maxIso) maxIso = d; }
+          if (isValidProd(grp)) {
+            var v = isDirectTon(grp) ? (c1.qty >= 0 ? parseNum(r[c1.qty]) : 0) : (c1.weight >= 0 ? parseNum(r[c1.weight]) : 0);
+            if (wh === '91') o91[grp] += v;
+            if (wh === '102') o102[grp] += v;
+          }
+        }
+        var c2 = colsS2(s2.headers);
+        for (var j = 0; j < s2.rows.length; j++) {
+          var r2 = s2.rows[j];
+          var grp2 = c2.group >= 0 ? String(r2[c2.group] || '').trim().toLowerCase() : '';
+          if (isValidProd(grp2)) {
+            var v2 = isDirectTon(grp2) ? (c2.qty >= 0 ? parseNum(r2[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r2[c2.weight]) : 0);
+            cl[grp2] += v2;
+          }
+        }
+        var t91 = 0, t102 = 0, tCl = 0;
+        var rows = FIXED_PRODUCTS.map(function (p) {
+          var k = p.toLowerCase();
+          var a = o91[k], b = o102[k], c = cl[k];
+          if (!isDirectTon(k)) { a /= 1000; b /= 1000; c /= 1000; }
+          t91 += a; t102 += b; tCl += c;
+          return { product: p, o91: a, o102: b, cVal: c };
+        });
+        return { rows: rows, totals: { o91: t91, o102: t102, cVal: tCl }, maxDate: maxIso ? isoToDMY(maxIso) : '' };
+      }
+
+      function emptyBucket() { return { p91: 0, p102: 0, pOth: 0, b91: 0, b102: 0, bOth: 0, s91: 0, s102: 0, sOth: 0 }; }
+      function ensureDay(map, iso) {
+        if (!map[iso]) {
+          var groups = {};
+          FIXED_PRODUCTS.forEach(function (p) { groups[p.toLowerCase()] = emptyBucket(); });
+          var base = emptyBucket();
+          base.groups = groups;
+          map[iso] = base;
+        }
+        return map[iso];
+      }
+
+      function computeOverall(s1, s2) {
+        var map = {}, hasOtherWh = false;
+        var c1 = colsS1(s1.headers);
+        for (var i = 0; i < s1.rows.length; i++) {
+          var r = s1.rows[i];
+          var grp = c1.group >= 0 ? String(r[c1.group] || '').trim().toLowerCase() : '';
+          if (!isValidProd(grp)) continue;
+          var d = c1.delDate >= 0 ? parseDateISO(r[c1.delDate]) : '';
+          if (!d) continue;
+          var wh = c1.wh >= 0 ? String(r[c1.wh] || '').trim() : '';
+          var raw = isDirectTon(grp) ? (c1.qty >= 0 ? parseNum(r[c1.qty]) : 0) : (c1.weight >= 0 ? parseNum(r[c1.weight]) : 0);
+          var mt = isDirectTon(grp) ? raw : raw / 1000;
+          var rec = ensureDay(map, d), g = rec.groups[grp];
+          if (wh === '91') { rec.p91 += mt; g.p91 += mt; }
+          else if (wh === '102') { rec.p102 += mt; g.p102 += mt; }
+          else { rec.pOth += mt; g.pOth += mt; hasOtherWh = true; }
+        }
+        var c2 = colsS2(s2.headers);
+        for (var j = 0; j < s2.rows.length; j++) {
+          var r2 = s2.rows[j];
+          var grp2 = c2.group >= 0 ? String(r2[c2.group] || '').trim().toLowerCase() : '';
+          if (!isValidProd(grp2)) continue;
+          var wh2 = c2.wh >= 0 ? String(r2[c2.wh] || '').trim() : '';
+          var raw2 = isDirectTon(grp2) ? (c2.qty >= 0 ? parseNum(r2[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r2[c2.weight]) : 0);
+          var mt2 = isDirectTon(grp2) ? raw2 : raw2 / 1000;
+          var bIso = c2.baseDate >= 0 ? parseDateISO(r2[c2.baseDate]) : '';
+          var dIso = c2.docDate >= 0 ? parseDateISO(r2[c2.docDate]) : '';
+          var logIso = bIso || dIso;
+          var soldIso = bIso || dIso;
+          if (logIso) {
+            var rec2 = ensureDay(map, logIso), g2 = rec2.groups[grp2];
+            if (wh2 === '91') { rec2.b91 += mt2; g2.b91 += mt2; }
+            else if (wh2 === '102') { rec2.b102 += mt2; g2.b102 += mt2; }
+            else { rec2.bOth += mt2; g2.bOth += mt2; hasOtherWh = true; }
+          }
+          if (soldIso) {
+            var rec3 = ensureDay(map, soldIso), g3 = rec3.groups[grp2];
+            if (wh2 === '91') { rec3.s91 += mt2; g3.s91 += mt2; }
+            else if (wh2 === '102') { rec3.s102 += mt2; g3.s102 += mt2; }
+            else { rec3.sOth += mt2; g3.sOth += mt2; hasOtherWh = true; }
+          }
+        }
+        return { map: map, hasOtherWh: hasOtherWh };
+      }
+
+      // =======================================================================
+      // 6. CONSOLIDATED CROSS-SHEET NOTIFICATIONS
+      // =======================================================================
+      function summarizeS2(s2) {
+        var c2 = colsS2(s2.headers), byGrp = {}, byCust = {};
+        FIXED_PRODUCTS.forEach(function (p) { byGrp[p.toLowerCase()] = 0; });
+        for (var i = 0; i < s2.rows.length; i++) {
+          var r = s2.rows[i];
+          var grp = c2.group >= 0 ? String(r[c2.group] || '').trim().toLowerCase() : '';
+          if (!isValidProd(grp)) continue;
+          var raw = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
+          var mt = isDirectTon(grp) ? raw : raw / 1000;
+          byGrp[grp] += mt;
+          if (c2.customer >= 0) {
+            var cust = String(r[c2.customer] || '').trim();
+            if (cust) byCust[cust] = (byCust[cust] || 0) + mt;
+          }
+        }
+        return { byGrp: byGrp, byCust: byCust };
+      }
+
+      function diffCrossSheet(prevS1, nextS1, prevS2, nextS2) {
+        if (!prevS1 || !prevS1.length) return [];
+        var out = [], time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        var pMap = {}, nMap = {};
+        prevS1.forEach(function (c) { pMap[c.customer] = c; });
+        nextS1.forEach(function (c) { nMap[c.customer] = c; });
+
+        var dGrp = {};
+        FIXED_PRODUCTS.forEach(function (p) {
+          var k = p.toLowerCase();
+          var d = (nextS2.byGrp[k] || 0) - ((prevS2 && prevS2.byGrp && prevS2.byGrp[k]) || 0);
+          if (d > 0.005) dGrp[k] = d;
+        });
+
+        state.hlCust = {}; state.hlItem = {};
+        nextS1.forEach(function (nc) {
+          var pc = pMap[nc.customer];
+          if (!pc) {
+            state.hlCust[nc.customer] = 'new';
+            out.push({
+              id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer,
+              badge: 'New Order', tone: 'ok',
+              summary: 'New order added (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty) + ', ' + fmt1(nc.totalWeight) + ' kg).',
+              bullets: nc.items.map(function (it) { return 'Added "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)'; })
+            });
+            return;
+          }
+          var bullets = [], reduced = false, redGrps = {};
+          if (pc.slpName !== nc.slpName) bullets.push('Sales Rep: ' + (pc.slpName || '—') + ' → ' + (nc.slpName || '—'));
+          if (pc.comments !== nc.comments) bullets.push('Remarks updated: "' + (nc.comments || '(cleared)') + '"');
+          var pIt = {}, nIt = {};
+          pc.items.forEach(function (x) { pIt[x.item] = x; });
+          nc.items.forEach(function (x) { nIt[x.item] = x; });
+
+          nc.items.forEach(function (it) {
+            var old = pIt[it.item];
+            if (!old) {
+              state.hlItem[nc.customer + '::' + it.item] = 'new';
+              bullets.push('Added "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)');
+              return;
+            }
+            var ch = [];
+            if (old.qty !== it.qty) { ch.push('Qty ' + fmtQty(old.qty) + '→' + fmtQty(it.qty)); if (it.qty < old.qty) { reduced = true; redGrps[it.group.toLowerCase()] = true; } }
+            if (fmt1(old.weight) !== fmt1(it.weight)) { ch.push('Wt ' + fmt1(old.weight) + '→' + fmt1(it.weight) + ' kg'); if (it.weight < old.weight) { reduced = true; redGrps[it.group.toLowerCase()] = true; } }
+            if (old.inStock !== it.inStock) ch.push('Stock ' + (old.inStock || '—') + '→' + (it.inStock || '—'));
+            if (ch.length) {
+              state.hlItem[nc.customer + '::' + it.item] = 'updated';
+              bullets.push('"' + it.item + '": ' + ch.join(', '));
+            }
+          });
+          pc.items.forEach(function (old) {
+            if (!nIt[old.item]) {
+              reduced = true; redGrps[old.group.toLowerCase()] = true;
+              bullets.push('Removed "' + old.item + '" (was Qty ' + fmtQty(old.qty) + ')');
+            }
+          });
+          if (bullets.length) {
+            state.hlCust[nc.customer] = 'updated';
+            var badge = 'Order Modified', tone = 'warn', summary = bullets.length + ' consolidated changes in Sheet1.';
+            if (reduced) {
+              var mt = (nextS2.byCust[nc.customer] || 0) - ((prevS2 && prevS2.byCust && prevS2.byCust[nc.customer]) || 0);
+              if (mt <= 0.005) { mt = 0; Object.keys(redGrps).forEach(function (g) { if (dGrp[g]) mt += dGrp[g]; }); }
+              if (mt > 0.005) { badge = 'Billed → Sheet2'; tone = 'ok'; summary = 'Matched with Sheet2 Sales (+' + fmt2(mt) + ' MT).'; }
+              else { summary = 'Reduced/edited in Sheet1 (No matching Sheet2 sale yet).'; }
+            }
+            out.push({ id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer, badge: badge, tone: tone, summary: summary, bullets: bullets });
+          }
+        });
+
+        prevS1.forEach(function (pc) {
+          if (!nMap[pc.customer]) {
+            var mt = (nextS2.byCust[pc.customer] || 0) - ((prevS2 && prevS2.byCust && prevS2.byCust[pc.customer]) || 0);
+            if (mt <= 0.005) { mt = 0; (pc.groups || []).forEach(function (g) { if (dGrp[g]) mt += dGrp[g]; }); }
+            var ver = mt > 0.005;
+            out.push({
+              id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: pc.customer,
+              badge: ver ? 'Billed → Sheet2' : 'Order Removed', tone: ver ? 'ok' : 'err',
+              summary: ver ? ('Order removed from Sheet1 & matched in Sheet2 (+' + fmt2(mt) + ' MT).') : 'Order removed from Sheet1 (Not in Sheet2).',
+              bullets: pc.items.map(function (it) { return 'Removed "' + it.item + '" (Qty ' + fmtQty(it.qty) + ')'; })
+            });
+          }
+        });
+        return out;
+      }
+
+      async function fireNativeNotifs(notifs) {
+        try {
+          var ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+          if (!ln) return;
+          var perm = await ln.requestPermissions();
+          if (perm.display !== 'granted') return;
+          var list = notifs.slice(0, 5).map(function (n, idx) {
+            return {
+              id: Math.floor((Date.now() % 100000) + idx),
+              title: 'Sheet Info: ' + n.customer + ' (' + n.badge + ')',
+              body: n.summary + ' ' + (n.bullets[0] || '')
+            };
+          });
+          await ln.schedule({ notifications: list });
+        } catch (e) {}
+      }
+
+      // =======================================================================
+      // 7. SYNC ORCHESTRATOR
+      // =======================================================================
+      function setBanner(text, type) {
+        if (!el.mBanner) return;
+        el.mBanner.textContent = text;
+        el.mBanner.className = 'diag-banner show ' + (type || '');
+      }
+
+      async function runSync(isManual, testOnly) {
+        if (!state.config || state.isSyncing) return false;
+        state.isSyncing = true;
+        el.sideDot.className = 'dot syncing'; el.hdrDot.className = 'dot syncing';
+        el.syncSpinner.classList.add('spin');
+        if (isManual) setBanner('Syncing Sheet1 & Sheet2...', '');
+
+        try {
+          var res = await fetchByConfig(state.config);
+          var s1 = res.s1, s2 = res.s2;
+          if (!s1.headers.length && !s2.headers.length) throw new Error('Both Sheet1 and Sheet2 appear empty.');
+
+          var nextCusts = aggregateOrders(s1, '__ALL__', '__ALL__');
+          var nextS2Sum = summarizeS2(s2);
+          logDiag('Parsed: Sheet1=' + s1.rows.length + ' rows (' + nextCusts.length + ' customers), Sheet2=' + s2.rows.length + ' rows.');
+
+          if (testOnly) {
+            setBanner('Test Passed! Sheet1: ' + s1.rows.length + ' rows (' + nextCusts.length + ' customers), Sheet2: ' + s2.rows.length + ' rows.', 'ok');
+            return true;
+          }
+
+          var prevCusts = state.allCustomers.length ? state.allCustomers : safeLoad(KEYS.SNAP_S1, []);
+          var prevS2Sum = state.rawS2.headers.length ? summarizeS2(state.rawS2) : safeLoad(KEYS.SNAP_S2, null);
+          var newNotifs = diffCrossSheet(prevCusts, nextCusts, prevS2Sum, nextS2Sum);
+
+          state.rawS1 = s1; state.rawS2 = s2; state.allCustomers = nextCusts;
+          state.salesReport = computeSalesReport(s1, s2);
+
+          var ov = computeOverall(s1, s2);
+          state.overall.liveMap = ov.map; state.overall.hasOtherWh = ov.hasOtherWh;
+          Object.keys(ov.map).forEach(function (k) { state.overall.savedMap[k] = ov.map[k]; });
+          safeSave(KEYS.HISTORY, state.overall.savedMap);
+
+          safeSave(KEYS.SNAP_S1, nextCusts); safeSave(KEYS.SNAP_S2, nextS2Sum);
+
+          var whSet = {}, repSet = {};
+          nextCusts.forEach(function (c) {
+            c.warehouses.forEach(function (w) { whSet[w] = true; });
+            if (c.slpName) repSet[c.slpName] = true;
+          });
+          state.warehouses = Object.keys(whSet).sort();
+          state.salesReps = Object.keys(repSet).sort(function (a, b) { return a.toUpperCase().localeCompare(b.toUpperCase()); });
+
+          state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          state.secsLeft = SYNC_SECONDS;
+          updateStatusUI();
+
+          if (isManual) setBanner('Connected! Sheet1: ' + s1.rows.length + ' rows, Sheet2: ' + s2.rows.length + ' rows.', 'ok');
+
+          if (newNotifs.length) {
+            state.notifs = newNotifs.concat(state.notifs).slice(0, 80);
+            safeSave(KEYS.NOTIFS, state.notifs);
+            playChime();
+            fireNativeNotifs(newNotifs);
+            newNotifs.slice(0, 3).forEach(function (n) {
+              showToast(n.customer + ' — ' + n.badge, n.summary, n.tone, function () { el.notifDrawer.classList.add('open'); });
+            });
+          } else if (isManual) {
+            showToast('Synced', 'Sheet1 (' + s1.rows.length + ' rows) & Sheet2 (' + s2.rows.length + ' rows) loaded.', 'ok');
+          }
+
+          populateOrderFilters();
+          showActiveView();
+          renderOrders();
+          renderSalesReport();
+          renderOverall();
+          renderNotifs();
+          return true;
+        } catch (err) {
+          var msg = err && err.message ? err.message : String(err);
+          logDiag('SYNC ERROR: ' + msg);
+          el.sideDot.className = 'dot error'; el.hdrDot.className = 'dot error';
+          el.hdrStatusText.textContent = 'Sync Error';
+          setBanner(msg, 'err');
+          showToast('Sync Failed', msg, 'err');
+          return false;
+        } finally {
+          state.isSyncing = false;
+          el.syncSpinner.classList.remove('spin');
+        }
+      }
+
+      function updateStatusUI() {
+        if (!state.config) {
+          el.sideDot.className = 'dot'; el.hdrDot.className = 'dot';
+          el.sideModeText.textContent = 'Not Connected';
+          el.sideLastSync.textContent = 'Last: —';
+          el.hdrStatusText.textContent = 'Not Connected';
+          el.btnSimChange.style.display = 'none';
+          return;
+        }
+        var isLive = state.config.mode === 'public' || state.config.mode === 'script';
+        var cls = isLive ? 'dot live' : 'dot sample';
+        el.sideDot.className = cls; el.hdrDot.className = cls;
+        var lbl = isLive ? 'Live' : (state.config.mode === 'csv' ? 'Offline CSV' : 'Sample');
+        el.sideModeText.textContent = lbl + ' Sheet';
+        el.sideLastSync.textContent = 'Last: ' + state.lastSync;
+        el.hdrStatusText.textContent = lbl + ' • ' + state.lastSync;
+        el.btnSimChange.style.display = state.allCustomers.length ? 'inline-flex' : 'none';
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timerId = setInterval(function () {
+          if (!state.autoSync || !state.config || state.config.mode === 'csv' || state.config.mode === 'sample') return;
+          state.secsLeft--;
+          if (state.secsLeft <= 0) { state.secsLeft = SYNC_SECONDS; runSync(false, false); }
+          var txt = pad2(Math.floor(state.secsLeft / 60)) + ':' + pad2(state.secsLeft % 60);
+          el.sideCountdown.textContent = txt;
+          el.hdrCountdown.textContent = txt;
+        }, 1000);
+      }
+      function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
+
+      // =======================================================================
+      // 8. VIEW RENDERERS
+      // =======================================================================
+      function showActiveView() {
+        var hasData = !!state.config;
+        el.viewWelcome.style.display = hasData ? 'none' : 'flex';
+        el.viewOrders.style.display = hasData && state.activeView === 'orders' ? 'block' : 'none';
+        el.viewReport.style.display = hasData && state.activeView === 'report' ? 'block' : 'none';
+        el.viewOverall.style.display = hasData && state.activeView === 'overall' ? 'block' : 'none';
+
+        el.navOrders.classList.toggle('active', state.activeView === 'orders');
+        el.navReport.classList.toggle('active', state.activeView === 'report');
+        el.navOverall.classList.toggle('active', state.activeView === 'overall');
+
+        el.hdrPageBadge.textContent = !hasData ? 'Setup' : (state.activeView === 'orders' ? 'Customer Orders' : (state.activeView === 'report' ? 'Sales Report' : 'Overall Report'));
+      }
+
+      function populateOrderFilters() {
+        el.whSelect.innerHTML = '<option value="__ALL__">All Warehouses</option>' +
+          state.warehouses.map(function (w) { return '<option value="' + esc(w) + '"' + (w === state.selWh ? ' selected' : '') + '>' + esc(whLabel(w)) + '</option>'; }).join('');
+        el.repSelect.innerHTML = '<option value="__ALL__">All Sales Reps</option>' +
+          state.salesReps.map(function (r) { return '<option value="' + esc(r) + '"' + (r === state.selRep ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('');
+        renderCustDropdown('');
+      }
+
+      function renderCustDropdown(q) {
+        var base = aggregateOrders(state.rawS1, state.selWh, state.selRep);
+        var ql = String(q || '').trim().toLowerCase();
+        var html = '<div class="combo-opt ' + (state.selCust === '__ALL__' ? 'active' : '') + '" data-v="__ALL__"><span>All Customers (Select All)</span><span>' + base.length + '</span></div>';
+        base.forEach(function (c) {
+          if (ql && c.customer.toLowerCase().indexOf(ql) === -1 && c.slpName.toLowerCase().indexOf(ql) === -1) return;
+          html += '<div class="combo-opt ' + (state.selCust === c.customer ? 'active' : '') + '" data-v="' + esc(c.customer) + '"><span>' + esc(c.customer) + '</span><span style="color:var(--muted);font-size:11px;">' + esc(c.slpName) + '</span></div>';
+        });
+        el.custDropdown.innerHTML = html;
+      }
+
+      function renderOrders() {
+        var list = aggregateOrders(state.rawS1, state.selWh, state.selRep);
+        if (state.selCust !== '__ALL__') list = list.filter(function (c) { return c.customer === state.selCust; });
+        state.filteredCustomers = list;
+        el.ordersEmpty.style.display = list.length ? 'none' : 'block';
+        el.ordersGrid.className = list.length === 1 ? 'orders-grid single' : 'orders-grid';
+        el.ordersGrid.innerHTML = list.map(function (c) {
+          var hl = state.hlCust[c.customer] || '';
+          var repTag = c.slpName ? '<span class="tag tag-rep">' + esc(c.slpName) + '</span>' : '';
+          var whTags = c.warehouses.map(function (w) { return '<span class="tag tag-wh">WH ' + esc(w) + '</span>'; }).join('');
+          var chTag = hl ? '<span class="tag ' + (hl === 'new' ? 'tag-new' : 'tag-upd') + '">' + hl + '</span>' : '';
+          var rows = c.items.map(function (it) {
+            var ih = state.hlItem[c.customer + '::' + it.item] || '';
+            return '<tr class="ord-item ' + (ih ? 'item-' + ih : '') + '">' +
+              '<td class="ord-cell tl">' + esc(it.item) + '</td>' +
+              '<td class="ord-cell tc">' + fmtQty(it.qty) + '</td>' +
+              '<td class="ord-cell tc">' + fmt1(it.weight) + '</td>' +
+              '<td class="ord-cell tc">' + esc(it.inStock) + '</td></tr>';
+          }).join('');
+          var rem = c.comments ? '<tr class="ord-rem"><td colspan="4">Remarks: ' + esc(c.comments) + '</td></tr>' : '';
+          return '<article class="cust-block ' + (hl ? 'hl-' + hl : '') + '"><div class="tbl-wrap"><table class="ord-tbl"><tbody>' +
+            '<tr class="ord-hdr"><td class="ord-cell tl" style="width:56%;">' + esc(c.customer) + repTag + whTags + chTag + '</td>' +
+            '<td class="ord-cell tc" style="width:14%;">' + fmtQty(c.totalQty) + '</td>' +
+            '<td class="ord-cell tc" style="width:15%;">' + fmt1(c.totalWeight) + '</td>' +
+            '<td class="ord-cell tc" style="width:15%;">In Stock</td></tr>' + rows + rem +
+            '</tbody></table></div></article>';
+        }).join('');
+      }
+
+      function renderSalesReport() {
+        var dStr = isoToDMY(todayISO());
+        el.srDatePill.textContent = 'As of ' + dStr;
+        el.thSalesAsOf.textContent = 'Total Sales as of ' + dStr;
+        var sr = state.salesReport;
+        el.srBody.innerHTML = sr.rows.map(function (r) {
+          return '<tr><td>' + esc(r.product) + '</td><td>' + fmt2(r.o91) + '</td><td>' + fmt2(r.o102) + '</td><td>' + fmt2(r.cVal) + '</td></tr>';
+        }).join('') + '<tr class="gt-row"><td>Grand Total</td><td>' + fmt2(sr.totals.o91) + '</td><td>' + fmt2(sr.totals.o102) + '</td><td>' + fmt2(sr.totals.cVal) + '</td></tr>';
+        el.srMaxDelDate.textContent = sr.maxDate ? ('Latest Delivery Date: ' + sr.maxDate) : '';
+      }
+
+      function sumB(b, wh) {
+        var p91 = wh === '102' ? 0 : b.p91, p102 = wh === '91' ? 0 : b.p102, pOth = wh === '__ALL__' ? b.pOth : 0;
+        var b91 = wh === '102' ? 0 : b.b91, b102 = wh === '91' ? 0 : b.b102, bOth = wh === '__ALL__' ? b.bOth : 0;
+        var s91 = wh === '102' ? 0 : b.s91, s102 = wh === '91' ? 0 : b.s102, sOth = wh === '__ALL__' ? b.sOth : 0;
+        return { log91: p91 + b91, log102: p102 + b102, logOth: pOth + bOth, logTot: p91 + b91 + p102 + b102 + pOth + bOth, s91: s91, s102: s102, sOth: sOth, soldTot: s91 + s102 + sOth };
+      }
+
+      function getOvMap() {
+        if (!state.overall.useMerged) return state.overall.liveMap;
+        var merged = {};
+        Object.keys(state.overall.savedMap).forEach(function (k) { merged[k] = state.overall.savedMap[k]; });
+        Object.keys(state.overall.liveMap).forEach(function (k) { merged[k] = state.overall.liveMap[k]; });
+        return merged;
+      }
+
+      function getOvDates(map) {
+        var ds = Object.keys(map).sort().reverse();
+        if (state.overall.from) ds = ds.filter(function (d) { return d >= state.overall.from; });
+        if (state.overall.to) ds = ds.filter(function (d) { return d <= state.overall.to; });
+        return ds;
+      }
+
+      function renderOverall() {
+        el.ovHistCount.textContent = Object.keys(state.overall.savedMap).length + ' days saved';
+        var map = getOvMap(), dates = getOvDates(map), wh = state.overall.wh;
+        var oth = state.overall.hasOtherWh && wh === '__ALL__';
+        var sp = oth ? 4 : 3;
+
+        el.ovDailyHead.innerHTML = '<tr><th rowspan="2">Date</th><th colspan="' + sp + '">Order Logged (MT)</th><th colspan="' + sp + '">Order Sold (MT)</th><th rowspan="2">Matrix</th></tr>' +
+          '<tr><th>South TN (91)</th><th>North TN (102)</th>' + (oth ? '<th>Other</th>' : '') + '<th>Total Logged</th><th>South TN (91)</th><th>North TN (102)</th>' + (oth ? '<th>Other</th>' : '') + '<th>Total Sold</th></tr>';
+
+        var gt = { log91: 0, log102: 0, logOth: 0, logTot: 0, s91: 0, s102: 0, sOth: 0, soldTot: 0 };
+        var chart = [];
+        if (!dates.length) {
+          el.ovDailyBody.innerHTML = '<tr><td colspan="' + (sp * 2 + 2) + '" style="padding:20px;color:var(--muted);">No daily records for selected range.</td></tr>';
+        } else {
+          var html = '';
+          dates.forEach(function (d) {
+            var rec = map[d], v = sumB(rec, wh);
+            gt.log91 += v.log91; gt.log102 += v.log102; gt.logOth += v.logOth; gt.logTot += v.logTot;
+            gt.s91 += v.s91; gt.s102 += v.s102; gt.sOth += v.sOth; gt.soldTot += v.soldTot;
+            chart.push({ d: isoToDMY(d), log: v.logTot, sold: v.soldTot });
+            var exp = !!state.overall.expanded[d];
+            html += '<tr class="click-row" data-d="' + d + '"><td><strong>' + isoToDMY(d) + '</strong></td>' +
+              '<td>' + fmt2(v.log91) + '</td><td>' + fmt2(v.log102) + '</td>' + (oth ? '<td>' + fmt2(v.logOth) + '</td>' : '') + '<td><strong>' + fmt2(v.logTot) + '</strong></td>' +
+              '<td>' + fmt2(v.s91) + '</td><td>' + fmt2(v.s102) + '</td>' + (oth ? '<td>' + fmt2(v.sOth) + '</td>' : '') + '<td><strong style="color:var(--ok);">' + fmt2(v.soldTot) + '</strong></td>' +
+              '<td style="color:var(--accent-dark);font-weight:700;">' + (exp ? '▾' : '▸') + '</td></tr>';
+            if (exp) {
+              var iRows = FIXED_PRODUCTS.map(function (p) {
+                var gv = sumB((rec.groups && rec.groups[p.toLowerCase()]) || emptyBucket(), wh);
+                return '<tr><td>' + esc(p) + '</td><td>' + fmt2(gv.log91) + '</td><td>' + fmt2(gv.log102) + '</td><td><strong>' + fmt2(gv.logTot) + '</strong></td><td>' + fmt2(gv.s91) + '</td><td>' + fmt2(gv.s102) + '</td><td><strong style="color:var(--ok);">' + fmt2(gv.soldTot) + '</strong></td></tr>';
+              }).join('');
+              html += '<tr class="exp-row"><td colspan="' + (sp * 2 + 2) + '"><table class="inner-tbl"><thead><tr><th>Item Group (' + isoToDMY(d) + ')</th><th>Log 91</th><th>Log 102</th><th>Total Log</th><th>Sold 91</th><th>Sold 102</th><th>Total Sold</th></tr></thead><tbody>' + iRows + '</tbody></table></td></tr>';
+            }
+          });
+          html += '<tr class="gt-row"><td>Grand Total</td><td>' + fmt2(gt.log91) + '</td><td>' + fmt2(gt.log102) + '</td>' + (oth ? '<td>' + fmt2(gt.logOth) + '</td>' : '') + '<td>' + fmt2(gt.logTot) + '</td><td>' + fmt2(gt.s91) + '</td><td>' + fmt2(gt.s102) + '</td>' + (oth ? '<td>' + fmt2(gt.sOth) + '</td>' : '') + '<td>' + fmt2(gt.soldTot) + '</td><td>—</td></tr>';
+          el.ovDailyBody.innerHTML = html;
+        }
+
+        // 7 Item Groups Matrix
+        el.ovGroupHead.innerHTML = '<tr><th rowspan="2">Item Group</th><th colspan="' + sp + '">Orders Logged (MT)</th><th colspan="' + sp + '">Orders Sold (MT)</th></tr>' +
+          '<tr><th>South TN (91)</th><th>North TN (102)</th>' + (oth ? '<th>Other</th>' : '') + '<th>Total Logged</th><th>South TN (91)</th><th>North TN (102)</th>' + (oth ? '<th>Other</th>' : '') + '<th>Total Sold</th></tr>';
+        var ggt = { log91: 0, log102: 0, logOth: 0, logTot: 0, s91: 0, s102: 0, sOth: 0, soldTot: 0 };
+        el.ovGroupBody.innerHTML = FIXED_PRODUCTS.map(function (p) {
+          var k = p.toLowerCase(), acc = emptyBucket();
+          dates.forEach(function (d) {
+            var g = map[d] && map[d].groups && map[d].groups[k];
+            if (g) { acc.p91 += g.p91; acc.p102 += g.p102; acc.pOth += g.pOth; acc.b91 += g.b91; acc.b102 += g.b102; acc.bOth += g.bOth; acc.s91 += g.s91; acc.s102 += g.s102; acc.sOth += g.sOth; }
+          });
+          var v = sumB(acc, wh);
+          ggt.log91 += v.log91; ggt.log102 += v.log102; ggt.logOth += v.logOth; ggt.logTot += v.logTot;
+          ggt.s91 += v.s91; ggt.s102 += v.s102; ggt.sOth += v.sOth; ggt.soldTot += v.soldTot;
+          return '<tr><td class="tl" style="font-weight:600;">' + esc(p) + '</td><td>' + fmt2(v.log91) + '</td><td>' + fmt2(v.log102) + '</td>' + (oth ? '<td>' + fmt2(v.logOth) + '</td>' : '') + '<td><strong>' + fmt2(v.logTot) + '</strong></td><td>' + fmt2(v.s91) + '</td><td>' + fmt2(v.s102) + '</td>' + (oth ? '<td>' + fmt2(v.sOth) + '</td>' : '') + '<td><strong style="color:var(--ok);">' + fmt2(v.soldTot) + '</strong></td></tr>';
+        }).join('') + '<tr class="gt-row"><td class="tl">Grand Total</td><td>' + fmt2(ggt.log91) + '</td><td>' + fmt2(ggt.log102) + '</td>' + (oth ? '<td>' + fmt2(ggt.logOth) + '</td>' : '') + '<td>' + fmt2(ggt.logTot) + '</td><td>' + fmt2(ggt.s91) + '</td><td>' + fmt2(ggt.s102) + '</td>' + (oth ? '<td>' + fmt2(ggt.sOth) + '</td>' : '') + '<td>' + fmt2(ggt.soldTot) + '</td></tr>';
+
+        // Inline SVG Bar Chart
