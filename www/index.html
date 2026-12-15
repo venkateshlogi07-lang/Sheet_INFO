@@ -72,12 +72,16 @@
     display: flex; flex-direction: column; width: 100%; height: 100%; background: #FFFFFF;
   }
 
-  /* Compact 44px Top Header */
+  /* Compact Top Header with Android Status Bar Safe-Area */
   .topbar {
-    height: 44px; min-height: 44px; background: #FFFFFF;
+    min-height: 44px; background: #FFFFFF;
     border-bottom: 1px solid #E2E8F0;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 10px; gap: 8px; z-index: 40;
+    padding: 4px 10px;
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+    padding-left: calc(10px + env(safe-area-inset-left, 0px));
+    padding-right: calc(10px + env(safe-area-inset-right, 0px));
+    gap: 8px; z-index: 40;
   }
   .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -290,7 +294,13 @@
     gap: 8px; margin-bottom: 10px;
   }
   .report-title-bar h3 { margin: 0; font-size: 15px; color: #0F172A; }
-  .report-sub { font-size: 11px; color: #64748B; }
+  .report-sub { font-size: 11px; color: #64748B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 100px; }
+  .toolbar .icon-btn { flex-shrink: 0; white-space: nowrap; }
+  .s2-warn-banner {
+    background: #FFFBEB; border: 1px solid #FDE68A; border-left: 4px solid #D97706;
+    color: #92400E; border-radius: 7px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px;
+  }
+  .s2-warn-banner strong { color: #78350F; }
 
   .cyan-table {
     width: 100%; border-collapse: collapse; background: #FFFFFF;
@@ -808,16 +818,30 @@
   var APPS_SCRIPT_TEMPLATE = [
     'function doGet(e) {',
     '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
-    '  function readSheet(name) {',
-    '    var sh = ss.getSheetByName(name);',
-    '    if (!sh) return [];',
-    '    return sh.getDisplayValues();',
+    '  var allSheets = ss.getSheets();',
+    '  function findSheet(targetName, fallbackIdx) {',
+    '    var exact = ss.getSheetByName(targetName);',
+    '    if (exact) return exact;',
+    '    var norm = targetName.toLowerCase().replace(/\\s+/g, "");',
+    '    for (var i = 0; i < allSheets.length; i++) {',
+    '      var n = allSheets[i].getName().toLowerCase().replace(/\\s+/g, "");',
+    '      if (n === norm) return allSheets[i];',
+    '    }',
+    '    return allSheets[fallbackIdx] || null;',
     '  }',
+    '  function readSheet(targetName, fallbackIdx) {',
+    '    var sh = findSheet(targetName, fallbackIdx);',
+    '    if (!sh || sh.getLastRow() === 0 || sh.getLastColumn() === 0) return [];',
+    '    return sh.getDataRange().getDisplayValues();',
+    '  }',
+    '  var names = [];',
+    '  for (var i = 0; i < allSheets.length; i++) names.push(allSheets[i].getName());',
     '  var payload = {',
     '    ok: true,',
     '    updatedAt: new Date().toISOString(),',
-    '    sheet1: readSheet("Sheet1"),',
-    '    sheet2: readSheet("Sheet2")',
+    '    sheetNames: names,',
+    '    sheet1: readSheet("Sheet1", 0),',
+    '    sheet2: readSheet("Sheet2", 1)',
     '  };',
     '  return ContentService',
     '    .createTextOutput(JSON.stringify(payload))',
@@ -863,7 +887,19 @@
     lastSyncText: 'Never',
     lastError: '',
     timerId: null,
-    clickTestCount: 0
+    clickTestCount: 0,
+    diagInfo: {
+      apiKeys: '',
+      sheetNames: '',
+      s1Rows: 0,
+      s2Rows: 0,
+      s2Headers: '',
+      s2ColGroup: -1,
+      s2ColWeight: -1,
+      s2ColQty: -1,
+      s2MatchedRows: 0,
+      s2SampleGroups: ''
+    }
   };
 
   /* =====================================================================
@@ -876,7 +912,7 @@
     return String(v).replace(/^\s+|\s+$/g, '');
   }
 
-  function lowerStr(v) { return trimStr(v).toLowerCase(); }
+  function lowerStr(v) { return trimStr(v).toLowerCase().replace(/\s+/g, ' '); }
 
   function isValidGroup(name) {
     var low = lowerStr(name);
@@ -902,10 +938,15 @@
     if (typeof v === 'number') return isNaN(v) ? 0 : v;
     var s = trimStr(v);
     if (!s) return 0;
-    /* Handle European decimal comma or thousand separators safely */
+    /* Strip trailing units like kg, kgs, MT, nos, pcs */
+    s = s.replace(/\s*(kgs?|mt|tons?|nos\.?|pcs\.?)\s*$/i, '');
+    s = s.replace(/\s+/g, '');
+    if (!s) return 0;
+    /* Handle commas: treat 3-digit grouping (e.g. 1,250 or 1,25,000) as thousands separators,
+       and only treat a single comma with 1-2 trailing digits (e.g. 12,50) as a decimal comma */
     if (s.indexOf(',') !== -1 && s.indexOf('.') === -1) {
       var parts = s.split(',');
-      if (parts.length === 2 && parts[1].length <= 3) {
+      if (parts.length === 2 && parts[1].length > 0 && parts[1].length <= 2) {
         s = parts[0] + '.' + parts[1];
       } else {
         s = s.replace(/,/g, '');
@@ -1925,19 +1966,106 @@
   /* =====================================================================
      DATA PROCESSING: CUSTOMER ORDERS, SALES REPORT, OVERALL REPORT
      ===================================================================== */
+  function normHeaderKey(v) {
+    return trimStr(v).toLowerCase().replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ');
+  }
+
+  function compactHeaderKey(v) {
+    return normHeaderKey(v).replace(/[^a-z0-9]/g, '');
+  }
+
   function findCol(headers, aliases) {
-    for (var i = 0; i < headers.length; i++) {
-      var h = lowerStr(headers[i]);
-      for (var a = 0; a < aliases.length; a++) {
+    var i, a, h, hc, al, alc;
+    /* Pass 1: exact normalized match */
+    for (i = 0; i < headers.length; i++) {
+      h = normHeaderKey(headers[i]);
+      for (a = 0; a < aliases.length; a++) {
         if (h === aliases[a]) return i;
+      }
+    }
+    /* Pass 2: punctuation/space-insensitive match (e.g. Weight_In_Kgs, Weight (Kgs), ItemGroup) */
+    for (i = 0; i < headers.length; i++) {
+      hc = compactHeaderKey(headers[i]);
+      if (!hc) continue;
+      for (a = 0; a < aliases.length; a++) {
+        alc = compactHeaderKey(aliases[a]);
+        if (hc === alc) return i;
       }
     }
     return -1;
   }
 
+  function findHeaderRowIdx(matrix, keyAliases) {
+    if (!matrix || !matrix.length) return 0;
+    var maxScan = Math.min(matrix.length, 10);
+    for (var r = 0; r < maxScan; r++) {
+      if (matrix[r] && findCol(matrix[r], keyAliases) >= 0) return r;
+    }
+    return 0;
+  }
+
+  function normalizeSheetPayload(val) {
+    if (!val) return [];
+    if (Object.prototype.toString.call(val) === '[object Array]') {
+      if (!val.length) return [];
+      /* Already 2D array */
+      if (Object.prototype.toString.call(val[0]) === '[object Array]') return val;
+      /* Array of objects -> convert to 2D matrix */
+      if (typeof val[0] === 'object' && val[0] !== null) {
+        var cols = [];
+        var colMap = {};
+        var i, k, row, out;
+        for (i = 0; i < val.length; i++) {
+          row = val[i];
+          if (!row || typeof row !== 'object') continue;
+          for (k in row) {
+            if (row.hasOwnProperty(k) && !colMap[k]) {
+              colMap[k] = true;
+              cols.push(k);
+            }
+          }
+        }
+        out = [cols];
+        for (i = 0; i < val.length; i++) {
+          row = val[i] || {};
+          var arr = [];
+          for (var c = 0; c < cols.length; c++) {
+            arr.push(row[cols[c]] !== undefined && row[cols[c]] !== null ? row[cols[c]] : '');
+          }
+          out.push(arr);
+        }
+        return out;
+      }
+      return [];
+    }
+    if (typeof val === 'object') {
+      if (val.headers && val.rows) return [val.headers].concat(val.rows);
+      if (val.data) return normalizeSheetPayload(val.data);
+      if (val.values) return normalizeSheetPayload(val.values);
+    }
+    return [];
+  }
+
+  function pickJsonProp(obj, candidates) {
+    if (!obj || typeof obj !== 'object') return null;
+    var i, k;
+    for (i = 0; i < candidates.length; i++) {
+      if (obj[candidates[i]] !== undefined && obj[candidates[i]] !== null) return obj[candidates[i]];
+    }
+    for (k in obj) {
+      if (!obj.hasOwnProperty(k)) continue;
+      var lk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      for (i = 0; i < candidates.length; i++) {
+        if (lk === candidates[i].toLowerCase().replace(/[^a-z0-9]/g, '')) return obj[k];
+      }
+    }
+    return null;
+  }
+
   function processSheet1Orders(matrix) {
     if (!matrix || matrix.length < 2) return [];
-    var hdr = matrix[0];
+    var hdrIdx = findHeaderRowIdx(matrix, ['customer/vendor name', 'customer name', 'group name', 'item group']);
+    var hdr = matrix[hdrIdx] || [];
     var colCust = findCol(hdr, ['customer/vendor name', 'customer name', 'customer']);
     var colGrp  = findCol(hdr, ['group name', 'item group']);
     var colItem = findCol(hdr, ['item/service description', 'item description', 'item']);
@@ -1955,7 +2083,7 @@
     var custArr = [];
     var r, row, custName, grpName, qtyVal, wtVal, slpVal, remVal, whVal, itemDesc, stkVal, delIso;
 
-    for (r = 1; r < matrix.length; r++) {
+    for (r = hdrIdx + 1; r < matrix.length; r++) {
       row = matrix[r];
       if (!row || !row.length) continue;
       custName = trimStr(row[colCust]);
@@ -2051,13 +2179,14 @@
 
     /* Sheet1: Pending Order by Warehouse 91 & 102 */
     if (s1 && s1.length >= 2) {
-      var h1 = s1[0];
-      var cG1 = findCol(h1, ['group name', 'item group']);
-      var cW1 = findCol(h1, ['back qty weightinkgs', 'weightinkgs']);
-      var cQ1 = findCol(h1, ['back qty', 'qty']);
-      var cWH = findCol(h1, ['warehouse code', 'whs code', 'whscode', 'warehouse']);
+      var h1Idx = findHeaderRowIdx(s1, ['group name', 'item group', 'customer/vendor name']);
+      var h1 = s1[h1Idx] || [];
+      var cG1 = findCol(h1, ['group name', 'item group', 'item group name']);
+      var cW1 = findCol(h1, ['back qty weightinkgs', 'weightinkgs', 'weight in kgs', 'weight (kgs)', 'weight']);
+      var cQ1 = findCol(h1, ['back qty', 'qty', 'quantity']);
+      var cWH = findCol(h1, ['warehouse code', 'whs code', 'whscode', 'warehouse', 'whs']);
 
-      for (r = 1; r < s1.length; r++) {
+      for (r = h1Idx + 1; r < s1.length; r++) {
         row = s1[r];
         if (!row) continue;
         grp = cG1 >= 0 ? lowerStr(row[cG1]) : '';
@@ -2070,20 +2199,47 @@
     }
 
     /* Sheet2: Total Sales */
-    if (s2 && s2.length >= 2) {
-      var h2 = s2[0];
-      var cG2 = findCol(h2, ['item group', 'group name']);
-      var cW2 = findCol(h2, ['weightinkgs', 'weight in kgs', 'weight']);
-      var cQ2 = findCol(h2, ['qty', 'quantity']);
+    state.diagInfo.s1Rows = s1 ? s1.length : 0;
+    state.diagInfo.s2Rows = s2 ? s2.length : 0;
+    state.diagInfo.s2Headers = '';
+    state.diagInfo.s2ColGroup = -1;
+    state.diagInfo.s2ColWeight = -1;
+    state.diagInfo.s2ColQty = -1;
+    state.diagInfo.s2MatchedRows = 0;
+    state.diagInfo.s2SampleGroups = '';
 
-      for (r = 1; r < s2.length; r++) {
+    if (s2 && s2.length >= 2) {
+      var h2Idx = findHeaderRowIdx(s2, ['item group', 'group name', 'item group name', 'weightinkgs', 'qty']);
+      var h2 = s2[h2Idx] || [];
+      var cG2 = findCol(h2, ['item group', 'group name', 'item group name', 'itemgroup', 'group', 'product group', 'product name']);
+      var cW2 = findCol(h2, ['weightinkgs', 'weight in kgs', 'weight (kgs)', 'weight(kgs)', 'weight kgs', 'weight kg', 'net weight', 'total weight', 'back qty weightinkgs', 'weight']);
+      var cQ2 = findCol(h2, ['qty', 'quantity', 'sales qty', 'inv qty', 'billed qty', 'total qty', 'back qty']);
+
+      var h2Clean = [];
+      for (i = 0; i < h2.length; i++) {
+        if (trimStr(h2[i])) h2Clean.push(trimStr(h2[i]));
+      }
+      state.diagInfo.s2Headers = h2Clean.join(' | ');
+      state.diagInfo.s2ColGroup = cG2;
+      state.diagInfo.s2ColWeight = cW2;
+      state.diagInfo.s2ColQty = cQ2;
+
+      var seenSample = {};
+      var sampleArr = [];
+      for (r = h2Idx + 1; r < s2.length; r++) {
         row = s2[r];
         if (!row) continue;
         grp = cG2 >= 0 ? lowerStr(row[cG2]) : '';
+        if (grp && !seenSample[grp] && sampleArr.length < 6) {
+          seenSample[grp] = true;
+          sampleArr.push(trimStr(row[cG2]));
+        }
         if (!map[grp]) continue;
+        state.diagInfo.s2MatchedRows++;
         val = isDirectTon(grp) ? (cQ2 >= 0 ? parseNum(row[cQ2]) : 0) : (cW2 >= 0 ? parseNum(row[cW2]) : 0);
         map[grp].sold += val;
       }
+      state.diagInfo.s2SampleGroups = sampleArr.join(', ');
     }
 
     var rows = [];
@@ -2126,14 +2282,15 @@
 
     /* Sheet1: Logged orders by Delivery Date */
     if (s1 && s1.length >= 2) {
-      var h1 = s1[0];
-      var cG1 = findCol(h1, ['group name', 'item group']);
-      var cW1 = findCol(h1, ['back qty weightinkgs', 'weightinkgs']);
-      var cQ1 = findCol(h1, ['back qty', 'qty']);
-      var cWH1 = findCol(h1, ['warehouse code', 'whs code', 'whscode', 'warehouse']);
+      var h1Idx = findHeaderRowIdx(s1, ['group name', 'item group', 'customer/vendor name']);
+      var h1 = s1[h1Idx] || [];
+      var cG1 = findCol(h1, ['group name', 'item group', 'item group name']);
+      var cW1 = findCol(h1, ['back qty weightinkgs', 'weightinkgs', 'weight in kgs', 'weight (kgs)', 'weight']);
+      var cQ1 = findCol(h1, ['back qty', 'qty', 'quantity']);
+      var cWH1 = findCol(h1, ['warehouse code', 'whs code', 'whscode', 'warehouse', 'whs']);
       var cDel = findCol(h1, ['delivery date', 'docdate', 'doc date']);
 
-      for (r = 1; r < s1.length; r++) {
+      for (r = h1Idx + 1; r < s1.length; r++) {
         row = s1[r];
         if (!row) continue;
         grp = cG1 >= 0 ? canonicalGroup(row[cG1]) : '';
@@ -2152,15 +2309,16 @@
 
     /* Sheet2: Logged via BaseDocDate AND Sold via DocDate/PostingDate (fallback BaseDocDate) */
     if (s2 && s2.length >= 2) {
-      var h2 = s2[0];
-      var cG2 = findCol(h2, ['item group', 'group name']);
-      var cW2 = findCol(h2, ['weightinkgs', 'weight in kgs', 'weight']);
-      var cQ2 = findCol(h2, ['qty', 'quantity']);
+      var h2Idx = findHeaderRowIdx(s2, ['item group', 'group name', 'item group name', 'weightinkgs', 'qty']);
+      var h2 = s2[h2Idx] || [];
+      var cG2 = findCol(h2, ['item group', 'group name', 'item group name', 'itemgroup', 'group', 'product group', 'product name']);
+      var cW2 = findCol(h2, ['weightinkgs', 'weight in kgs', 'weight (kgs)', 'weight(kgs)', 'weight kgs', 'weight kg', 'net weight', 'total weight', 'back qty weightinkgs', 'weight']);
+      var cQ2 = findCol(h2, ['qty', 'quantity', 'sales qty', 'inv qty', 'billed qty', 'total qty', 'back qty']);
       var cWH2 = findCol(h2, ['warehouse code', 'whs code', 'whscode', 'warehouse', 'whs']);
       var cBase = findCol(h2, ['basedocdate', 'base doc date', 'base date', 'delivery date']);
       var cSaleDt = findCol(h2, ['docdate', 'doc date', 'posting date', 'invoice date', 'sales date', 'date']);
 
-      for (r = 1; r < s2.length; r++) {
+      for (r = h2Idx + 1; r < s2.length; r++) {
         row = s2[r];
         if (!row) continue;
         grp = cG2 >= 0 ? canonicalGroup(row[cG2]) : '';
@@ -3016,7 +3174,25 @@
       return;
     }
 
-    var h = [
+    var h = [];
+    if (sr.grandTotal.totalSales === 0 && (sr.grandTotal.southTN > 0 || sr.grandTotal.northTN > 0)) {
+      var di = state.diagInfo;
+      var reason = '';
+      if (di.s2Rows < 2) {
+        reason = 'Sheet2 returned <strong>' + di.s2Rows + ' rows</strong>' +
+          (di.apiKeys ? (' (Apps Script keys: <code>' + escHtml(di.apiKeys) + '</code>)') : '') +
+          (di.sheetNames ? (' (Tabs found: <code>' + escHtml(di.sheetNames) + '</code>)') : '') +
+          '. Check that your tab is named <strong>Sheet2</strong> and your Apps Script returns <code>sheet2</code> (re-deployed as a New version).';
+      } else if (di.s2ColGroup < 0 || (di.s2ColWeight < 0 && di.s2ColQty < 0)) {
+        reason = 'Sheet2 loaded <strong>' + di.s2Rows + ' rows</strong>, but required columns were not matched (Group col=' + di.s2ColGroup + ', Weight col=' + di.s2ColWeight + ', Qty col=' + di.s2ColQty + '). Detected headers: <code>' + escHtml(di.s2Headers || '(none)') + '</code>.';
+      } else if (di.s2MatchedRows === 0) {
+        reason = 'Sheet2 loaded <strong>' + di.s2Rows + ' rows</strong>, but 0 rows matched the 7 allowed product groups. Sample values found in Group column: <code>' + escHtml(di.s2SampleGroups || '(empty)') + '</code>.';
+      } else {
+        reason = 'Sheet2 matched <strong>' + di.s2MatchedRows + ' rows</strong>, but Weight/Qty values summed to 0.00. Detected headers: <code>' + escHtml(di.s2Headers || '(none)') + '</code>.';
+      }
+      h.push('<div class="s2-warn-banner"><strong>Sales (Sheet2) Diagnostic:</strong> ' + reason + '</div>');
+    }
+    h.push(
       '<table class="cyan-table">',
       '<thead>',
       '  <tr>',
@@ -3030,7 +3206,7 @@
       '  </tr>',
       '</thead>',
       '<tbody>'
-    ];
+    );
 
     for (var i = 0; i < sr.rows.length; i++) {
       var r = sr.rows[i];
@@ -3260,9 +3436,24 @@
         }
         try {
           var data = JSON.parse(txt);
-          applyMatrices(data.sheet1 || [], data.sheet2 || [], 'Apps Script');
-          setGsAlert('Connected & synced (' + state.ordersData.length + ' customers).', false);
-          if (isManual) showToast('Synced via Apps Script', 'ok');
+          var keys = [];
+          if (data && typeof data === 'object' && Object.prototype.toString.call(data) !== '[object Array]') {
+            for (var dk in data) if (data.hasOwnProperty(dk)) keys.push(dk);
+          }
+          state.diagInfo.apiKeys = keys.join(', ');
+          state.diagInfo.sheetNames = (data && data.sheetNames && data.sheetNames.join) ? data.sheetNames.join(', ') : '';
+          var raw1 = Object.prototype.toString.call(data) === '[object Array]'
+            ? data
+            : pickJsonProp(data, ['sheet1', 'Sheet1', 'orders', 'data', 'rows']);
+          var raw2 = Object.prototype.toString.call(data) === '[object Array]'
+            ? []
+            : pickJsonProp(data, ['sheet2', 'Sheet2', 'sales', 'salesData', 'salesRows']);
+          var m1 = normalizeSheetPayload(raw1);
+          var m2 = normalizeSheetPayload(raw2);
+          window.__siLog('Apps Script JSON keys=[' + state.diagInfo.apiKeys + '] s1Rows=' + m1.length + ' s2Rows=' + m2.length);
+          applyMatrices(m1, m2, 'Apps Script');
+          setGsAlert('Connected & synced: Sheet1=' + m1.length + ' rows, Sheet2=' + m2.length + ' rows.', false);
+          if (isManual) showToast('Synced (S1: ' + m1.length + ', S2: ' + m2.length + ' rows)', 'ok');
         } catch (parseErr) {
           updateSyncStatusUI('err', 'Invalid JSON');
           setGsAlert('Apps Script did not return valid JSON. Check deployment access is "Anyone" and URL ends with /exec.', true);
@@ -3466,7 +3657,13 @@
         ' | <strong>Filesystem:</strong> ' + (hasFs ? 'YES' : 'NO') +
         ' | <strong>Share:</strong> ' + (hasShare ? 'YES' : 'NO') +
         '<br><strong>Orders:</strong> ' + state.ordersData.length + ' customers' +
-        ' | <strong>Clicks tested:</strong> ' + state.clickTestCount;
+        ' | <strong>Sheet1 rows:</strong> ' + state.diagInfo.s1Rows +
+        ' | <strong>Sheet2 rows:</strong> ' + state.diagInfo.s2Rows +
+        ' (matched: ' + state.diagInfo.s2MatchedRows + ')' +
+        '<br><strong>Apps Script keys:</strong> ' + escHtml(state.diagInfo.apiKeys || '-') +
+        (state.diagInfo.sheetNames ? (' | <strong>Tabs:</strong> ' + escHtml(state.diagInfo.sheetNames)) : '') +
+        '<br><strong>Sheet2 headers:</strong> ' + escHtml(state.diagInfo.s2Headers || '(empty)') +
+        ' | <strong>Clicks:</strong> ' + state.clickTestCount;
     }
     var lb = byId('diag-log-box');
     if (lb) lb.textContent = window.__SI_LOGS.join('\n') || 'No log entries yet.';
