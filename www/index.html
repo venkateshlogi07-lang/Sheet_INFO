@@ -808,7 +808,6 @@
       <div class="m-hdr" style="background:#fff;flex-wrap:wrap;">
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button id="btnChime" type="button" class="btn btn-sm">Chime: ON</button>
-          <button id="btnSimChange" type="button" class="btn btn-sm" style="display:none;color:var(--accent-dark);border-color:var(--accent-border);background:var(--accent-bg);">Simulate Change</button>
         </div>
         <div style="display:flex;gap:5px;">
           <button id="btnMarkRead" type="button" class="btn btn-sm">Mark Read</button>
@@ -2194,7 +2193,6 @@
             var ch = [];
             if (old.qty !== it.qty) { ch.push('Qty ' + fmtQty(old.qty) + '→' + fmtQty(it.qty)); if (it.qty < old.qty) { reduced = true; redGrps[it.group.toLowerCase()] = true; } }
             if (fmt1(old.weight) !== fmt1(it.weight)) { ch.push('Wt ' + fmt1(old.weight) + '→' + fmt1(it.weight) + ' kg'); if (it.weight < old.weight) { reduced = true; redGrps[it.group.toLowerCase()] = true; } }
-            if (old.inStock !== it.inStock) ch.push('Stock ' + (old.inStock || '—') + '→' + (it.inStock || '—'));
             if (ch.length) {
               state.hlItem[nc.customer + '::' + it.item] = 'updated';
               bullets.push('"' + it.item + '": ' + ch.join(', '));
@@ -2351,7 +2349,6 @@
           el.sideModeText.textContent = 'Not Connected';
           el.sideLastSync.textContent = 'Last: —';
           el.hdrStatusText.textContent = 'Not Connected';
-          el.btnSimChange.style.display = 'none';
           return;
         }
         var isLive = state.config.mode === 'public' || state.config.mode === 'script';
@@ -2361,7 +2358,6 @@
         el.sideModeText.textContent = lbl + ' Sheet';
         el.sideLastSync.textContent = 'Last: ' + state.lastSync;
         el.hdrStatusText.textContent = lbl + ' • ' + state.lastSync;
-        el.btnSimChange.style.display = state.allCustomers.length ? 'inline-flex' : 'none';
       }
 
       function startTimer() {
@@ -2986,7 +2982,7 @@
       }
 
       // =======================================================================
-      // 10. SAMPLE DATA & SIMULATE CHANGE (TEST ONLY)
+      // 10. SAMPLE DATA (TEST ONLY)
       // =======================================================================
       function getSampleData() {
         var td = isoToDMY(todayISO());
@@ -3019,48 +3015,6 @@
         };
       }
 
-      function simulateChange() {
-        if (!state.rawS1.rows.length) { showToast('No Data', 'Load data before simulating changes.', 'warn'); return; }
-        var s1 = { headers: state.rawS1.headers.slice(), rows: state.rawS1.rows.map(function (r) { return r.slice(); }) };
-        var s2 = { headers: state.rawS2.headers.slice(), rows: state.rawS2.rows.map(function (r) { return r.slice(); }) };
-        var c1 = colsS1(s1.headers);
-        if (s1.rows.length > 0 && c1.qty >= 0 && c1.weight >= 0) {
-          var qOld = parseNum(s1.rows[0][c1.qty]), wOld = parseNum(s1.rows[0][c1.weight]);
-          s1.rows[0][c1.qty] = String(Math.max(0, qOld - 20));
-          s1.rows[0][c1.weight] = String(Math.max(0, wOld - 240));
-          if (c1.comments >= 0) s1.rows[0][c1.comments] = 'Partial dispatched';
-        }
-        var newRow = s1.headers.map(function () { return ''; });
-        if (c1.customer >= 0) newRow[c1.customer] = 'Erode Metal Corp';
-        if (c1.group >= 0) newRow[c1.group] = 'Tata shaktee Ridge';
-        if (c1.item >= 0) newRow[c1.item] = 'Tata Shaktee Ridge 10ft';
-        if (c1.qty >= 0) newRow[c1.qty] = '60';
-        if (c1.weight >= 0) newRow[c1.weight] = '360';
-        if (c1.stock >= 0) newRow[c1.stock] = 'Yes';
-        if (c1.slp >= 0) newRow[c1.slp] = 'Karthik';
-        if (c1.wh >= 0) newRow[c1.wh] = '102';
-        if (c1.delDate >= 0) newRow[c1.delDate] = isoToDMY(todayISO());
-        s1.rows.push(newRow);
-
-        var prevCusts = state.allCustomers, prevS2 = summarizeS2(state.rawS2);
-        var nextCusts = aggregateOrders(s1, '__ALL__', '__ALL__'), nextS2 = summarizeS2(s2);
-        var notifs = diffCrossSheet(prevCusts, nextCusts, prevS2, nextS2);
-        state.rawS1 = s1; state.rawS2 = s2; state.allCustomers = nextCusts;
-        state.salesReport = computeSalesReport(s1, s2);
-        var ov = computeOverall(s1, s2);
-        state.overall.liveMap = ov.map; state.overall.hasOtherWh = ov.hasOtherWh;
-        if (notifs.length) {
-          state.notifs = notifs.concat(state.notifs).slice(0, 80);
-          safeSave(KEYS.NOTIFS, state.notifs);
-          playChime();
-          fireNativeNotifs(notifs);
-        }
-        var gSetSim = {};
-        nextCusts.forEach(function (c) { (c.groups || []).forEach(function (g) { gSetSim[g] = true; }); });
-        state.itemGroups = FIXED_PRODUCTS.filter(function (p) { return !!gSetSim[p.toLowerCase()]; });
-        populateOrderFilters(); renderOrders(); renderSalesReport(); renderOverall(); renderNotifs();
-        showToast('Simulated', notifs.length + ' consolidated customer update(s) generated.', 'ok');
-      }
 
       // =======================================================================
       // 11. MODAL & FILTER CONTROLS + EVENT BINDING
@@ -3298,7 +3252,6 @@
           safeSave(KEYS.CHIME, state.chime);
           renderNotifs();
         });
-        el.btnSimChange.addEventListener('click', simulateChange);
         el.btnMarkRead.addEventListener('click', function () {
           state.notifs.forEach(function (n) { n.unread = false; });
           safeSave(KEYS.NOTIFS, state.notifs);
@@ -3409,7 +3362,7 @@
           'viewOverall', 'btnOvLive', 'btnOvMerged', 'ovHistCount', 'ovPreset', 'ovWh',
           'btnOvCsv', 'btnOvPdf', 'btnOvXls', 'tabOvDaily', 'tabOvGroup',
           'ovDailyCard', 'ovDailyHead', 'ovDailyBody', 'ovGroupCard', 'ovGroupHead', 'ovGroupBody', 'ovChartWrap',
-          'chartTip', 'toastWrap', 'notifDrawer', 'btnCloseNotif', 'btnChime', 'btnSimChange',
+          'chartTip', 'toastWrap', 'notifDrawer', 'btnCloseNotif', 'btnChime',
           'btnMarkRead', 'btnClearNotifs', 'notifList',
           'sheetModal', 'btnCloseSheet', 'mTabPublic', 'mTabScript', 'mTabCsv',
           'mPanelPublic', 'mSheetUrl', 'mTab1', 'mTab2', 'mPanelScript', 'mScriptUrl', 'btnCopyScript',
