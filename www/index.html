@@ -41,7 +41,7 @@
 
       --sidebar-w: 204px;
       --sidebar-cw: 54px;
-      --header-h: 44px;
+      --header-h: 34px;
 
       --r-sm: 6px;
       --r-md: 10px;
@@ -80,7 +80,7 @@
     }
 
     /* =========================================================================
-       2. APP SHELL: FIXED 44PX HEADER + COLLAPSIBLE LEFT SIDEBAR + WORKSPACE
+       2. APP SHELL: COMPACT 34PX HEADER + COLLAPSIBLE LEFT SIDEBAR + WORKSPACE
        ========================================================================= */
     .app-root {
       display: flex;
@@ -91,43 +91,44 @@
       overflow: hidden;
     }
 
-    /* Fixed 44px Top Header */
+    /* Compact 34px Top Header */
     .top-header {
       height: var(--header-h);
       min-height: var(--header-h);
       background: var(--bg);
       border-bottom: 1px solid var(--border);
-      padding: 0 10px;
+      padding: 0 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       z-index: 45;
       flex-shrink: 0;
     }
 
-    .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .hdr-brand { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .hdr-brand-name { font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+    .hdr-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .hdr-brand { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .hdr-brand-name { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
     .page-badge {
       font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
       background: var(--accent-bg); color: var(--accent-dark); border: 1px solid var(--accent-border);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .top-header .page-badge { font-size: 10.5px; padding: 1px 7px; }
 
-    .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .hdr-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
     .sync-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      height: 30px; padding: 0 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 24px; padding: 0 8px; border-radius: 999px;
       background: var(--surface); border: 1px solid var(--border);
-      font-size: 11.5px; font-weight: 600; color: var(--text-2);
+      font-size: 11px; font-weight: 600; color: var(--text-2);
       white-space: nowrap;
     }
     .sync-pill:hover { border-color: var(--accent); color: var(--text); }
 
     .icon-btn {
-      width: 34px; height: 34px; border-radius: var(--r-sm);
+      width: 26px; height: 26px; border-radius: var(--r-sm);
       background: var(--surface); border: 1px solid var(--border);
       color: var(--text-2); display: inline-flex; align-items: center; justify-content: center;
       position: relative; flex-shrink: 0;
@@ -135,10 +136,10 @@
     .icon-btn:hover { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-dark); }
 
     .notif-badge {
-      position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px;
-      padding: 0 4px; border-radius: 999px; background: var(--err); color: #fff;
-      font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
-      border: 2px solid #fff;
+      position: absolute; top: -3px; right: -3px; min-width: 15px; height: 15px;
+      padding: 0 3px; border-radius: 999px; background: var(--err); color: #fff;
+      font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid #fff;
     }
     .notif-badge.hidden { display: none; }
 
@@ -388,7 +389,7 @@
        7. MODALS, DRAWERS, TOASTS (STRICT display:none WHEN CLOSED)
        ========================================================================= */
     .toast-wrap {
-      position: fixed; top: 50px; right: 12px; z-index: 90;
+      position: fixed; top: 40px; right: 12px; z-index: 90;
       display: flex; flex-direction: column; gap: 6px; max-width: 360px; width: calc(100% - 24px); pointer-events: none;
     }
     .toast {
@@ -481,11 +482,11 @@
 </head>
 <body>
   <div class="app-root">
-    <!-- FIXED 44PX TOP HEADER BAR -->
+    <!-- COMPACT 34PX TOP HEADER BAR -->
     <header class="top-header no-print">
       <div class="hdr-left">
         <button id="btnToggleSide" type="button" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -493,7 +494,7 @@
         </button>
 
         <div class="hdr-brand">
-          <svg width="26" height="26" viewBox="0 0 44 44" fill="none" aria-label="Sheet Info Logo">
+          <svg width="20" height="20" viewBox="0 0 44 44" fill="none" aria-label="Sheet Info Logo">
             <rect x="1" y="1" width="42" height="42" rx="10" fill="#F0F9FF" stroke="#00ADEF" stroke-width="2"/>
             <path d="M10 28 L22 34 L34 28" stroke="#0284C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M10 22 L22 28 L34 22" stroke="#00ADEF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -513,7 +514,7 @@
         </button>
 
         <button id="btnNotifBell" type="button" class="icon-btn" title="Notifications" aria-label="Notifications">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
@@ -801,7 +802,7 @@
       <div class="m-hdr">
         <div>
           <strong style="font-size:14px;">Notifications (Cross-Sheet)</strong>
-          <div style="font-size:11px;color:var(--muted);">1 consolidated alert per customer (Sheet1 + Sheet2)</div>
+          <div style="font-size:11px;color:var(--muted);">1 alert per customer (Qty + Delivery Date ↔ BaseDocDate verified)</div>
         </div>
         <button id="btnCloseNotif" type="button" class="btn btn-sm">✕</button>
       </div>
@@ -1959,16 +1960,17 @@
       }
 
       function colsS2(h) {
-        var c = { group: -1, weight: -1, qty: -1, baseDate: -1, docDate: -1, wh: -1, customer: -1 };
+        var c = { group: -1, item: -1, weight: -1, qty: -1, baseDate: -1, docDate: -1, wh: -1, customer: -1 };
         for (var i = 0; i < h.length; i++) {
           var k = String(h[i] || '').trim().toLowerCase().replace(/\s+/g, ' ');
           if (k === 'item group' || (c.group === -1 && k === 'group name')) c.group = i;
+          else if (k === 'item/service description' || k === 'item description' || (c.item === -1 && k === 'description')) c.item = i;
           else if (k === 'weightinkgs' || (c.weight === -1 && k === 'weight')) c.weight = i;
-          else if (k === 'qty') c.qty = i;
-          else if (k === 'basedocdate' || k === 'base doc date' || k === 'base docdate') c.baseDate = i;
+          else if (k === 'qty' || k === 'quantity') c.qty = i;
+          else if (k === 'basedocdate' || k === 'base doc date' || k === 'base docdate' || k === 'base doc. date') c.baseDate = i;
           else if (k === 'docdate' || k === 'doc date' || k === 'doc. date' || k === 'document date' || k === 'posting date' || k === 'invoice date') c.docDate = i;
           else if (k === 'warehouse code' || k === 'whscode' || k === 'warehouse' || k === 'whs') c.wh = i;
-          else if (k === 'customer/vendor name' || k === 'customer name') c.customer = i;
+          else if (k === 'customer/vendor name' || k === 'customer name' || k === 'card name') c.customer = i;
         }
         return c;
       }
@@ -1994,26 +1996,33 @@
           var comm = c.comments >= 0 ? String(r[c.comments] || '').trim() : '';
           var item = c.item >= 0 ? String(r[c.item] || '').trim() : '';
           var stock = c.stock >= 0 ? String(r[c.stock] || '').trim() : '';
+          var delIso = c.delDate >= 0 ? parseDateISO(r[c.delDate]) : '';
+          var dKey = delIso || '__NONE__';
 
           if (!map[cust]) {
-            map[cust] = { customer: cust, totalQty: 0, totalWeight: 0, slpName: slp, commList: [], commSet: {}, whs: {}, groups: {}, items: {}, itemKeys: [] };
+            map[cust] = { customer: cust, totalQty: 0, totalWeight: 0, slpName: slp, commList: [], commSet: {}, whs: {}, groups: {}, delDates: {}, items: {}, itemKeys: [] };
             orderKeys.push(cust);
           }
           var o = map[cust];
           o.totalQty += qty; o.totalWeight += wt; o.slpName = slp;
           if (wh) o.whs[wh] = true;
           o.groups[grp.toLowerCase()] = true;
+          if (delIso) o.delDates[delIso] = true;
           if (comm) {
             var lc = comm.toLowerCase();
             if (!o.commSet[lc]) { o.commSet[lc] = true; o.commList.push(comm); }
           }
           if (!o.items[item]) {
-            o.items[item] = { item: item, group: grp, qty: 0, weight: 0, inStock: stock };
+            o.items[item] = { item: item, group: grp, qty: 0, weight: 0, inStock: stock, byDate: {}, delDates: {} };
             o.itemKeys.push(item);
           }
           var it = o.items[item];
           it.qty += qty; it.weight += wt;
           if (!it.inStock && stock) it.inStock = stock;
+          if (delIso) it.delDates[delIso] = true;
+          if (!it.byDate[dKey]) it.byDate[dKey] = { qty: 0, weight: 0 };
+          it.byDate[dKey].qty += qty;
+          it.byDate[dKey].weight += wt;
         }
         return orderKeys.map(function (k) {
           var o = map[k];
@@ -2025,9 +2034,22 @@
             comments: o.commList.join(' | '),
             warehouses: Object.keys(o.whs).sort(),
             groups: Object.keys(o.groups),
+            delDates: Object.keys(o.delDates).sort(),
             items: o.itemKeys.map(function (ik) {
               var it = o.items[ik];
-              return { item: it.item, group: it.group, qty: it.qty, weight: Number(it.weight.toFixed(2)), inStock: it.inStock };
+              var bd = {};
+              Object.keys(it.byDate).forEach(function (dk) {
+                bd[dk] = { qty: it.byDate[dk].qty, weight: Number(it.byDate[dk].weight.toFixed(2)) };
+              });
+              return {
+                item: it.item,
+                group: it.group,
+                qty: it.qty,
+                weight: Number(it.weight.toFixed(2)),
+                inStock: it.inStock,
+                delDates: Object.keys(it.delDates).sort(),
+                byDate: bd
+              };
             })
           };
         }).sort(function (a, b) {
@@ -2131,22 +2153,128 @@
       // =======================================================================
       // 6. CONSOLIDATED CROSS-SHEET NOTIFICATIONS
       // =======================================================================
+      function addS2Bucket(map, key, qty, mt) {
+        if (!map[key]) map[key] = { qty: 0, mt: 0 };
+        map[key].qty += qty;
+        map[key].mt += mt;
+      }
+
       function summarizeS2(s2) {
         var c2 = colsS2(s2.headers), byGrp = {}, byCust = {};
+        var byCustItemDate = {}, byCustGrpDate = {}, byCustDate = {}, byGrpDate = {};
+        var byCustAll = {}, byGrpAll = {};
         FIXED_PRODUCTS.forEach(function (p) { byGrp[p.toLowerCase()] = 0; });
         for (var i = 0; i < s2.rows.length; i++) {
           var r = s2.rows[i];
           var grp = c2.group >= 0 ? String(r[c2.group] || '').trim().toLowerCase() : '';
           if (!isValidProd(grp)) continue;
-          var raw = isDirectTon(grp) ? (c2.qty >= 0 ? parseNum(r[c2.qty]) : 0) : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
+          var qtyVal = c2.qty >= 0 ? parseNum(r[c2.qty]) : 0;
+          var raw = isDirectTon(grp) ? qtyVal : (c2.weight >= 0 ? parseNum(r[c2.weight]) : 0);
           var mt = isDirectTon(grp) ? raw : raw / 1000;
+          var baseIso = c2.baseDate >= 0 ? parseDateISO(r[c2.baseDate]) : '';
+          var cust = c2.customer >= 0 ? String(r[c2.customer] || '').trim() : '';
+          var custLow = cust.toLowerCase();
+          var itemLow = c2.item >= 0 ? String(r[c2.item] || '').trim().toLowerCase() : '';
+
           byGrp[grp] += mt;
-          if (c2.customer >= 0) {
-            var cust = String(r[c2.customer] || '').trim();
-            if (cust) byCust[cust] = (byCust[cust] || 0) + mt;
+          addS2Bucket(byGrpAll, grp, qtyVal, mt);
+          if (baseIso) addS2Bucket(byGrpDate, grp + '||' + baseIso, qtyVal, mt);
+          if (cust) {
+            byCust[cust] = (byCust[cust] || 0) + mt;
+            addS2Bucket(byCustAll, custLow, qtyVal, mt);
+            if (baseIso) {
+              addS2Bucket(byCustDate, custLow + '||' + baseIso, qtyVal, mt);
+              addS2Bucket(byCustGrpDate, custLow + '||' + grp + '||' + baseIso, qtyVal, mt);
+              if (itemLow) addS2Bucket(byCustItemDate, custLow + '||' + itemLow + '||' + baseIso, qtyVal, mt);
+            }
           }
         }
-        return { byGrp: byGrp, byCust: byCust };
+        return {
+          hasCust: c2.customer >= 0,
+          hasItem: c2.item >= 0,
+          hasBaseDate: c2.baseDate >= 0,
+          byGrp: byGrp,
+          byCust: byCust,
+          byCustItemDate: byCustItemDate,
+          byCustGrpDate: byCustGrpDate,
+          byCustDate: byCustDate,
+          byGrpDate: byGrpDate,
+          byCustAll: byCustAll,
+          byGrpAll: byGrpAll
+        };
+      }
+
+      function getS2Delta(prevS2, nextS2, bucket, key) {
+        var nObj = (nextS2 && nextS2[bucket] && nextS2[bucket][key]) || null;
+        var pObj = (prevS2 && prevS2[bucket] && prevS2[bucket][key]) || null;
+        return {
+          qty: (nObj ? nObj.qty : 0) - (pObj ? pObj.qty : 0),
+          mt: (nObj ? nObj.mt : 0) - (pObj ? pObj.mt : 0)
+        };
+      }
+
+      function matchS2DateQty(customer, itemObj, dateIso, reqQty, prevS2, nextS2, consumed) {
+        var custLow = String(customer || '').trim().toLowerCase();
+        var itemLow = String((itemObj && itemObj.item) || '').trim().toLowerCase();
+        var grpLow = String((itemObj && itemObj.group) || '').trim().toLowerCase();
+        var hasCust = !!(nextS2 && nextS2.hasCust);
+        var hasItem = !!(nextS2 && nextS2.hasItem);
+        var hasBaseDate = !!(nextS2 && nextS2.hasBaseDate);
+        var hasDate = !!(dateIso && dateIso !== '__NONE__');
+
+        function tryPool(bucket, key) {
+          var d = getS2Delta(prevS2, nextS2, bucket, key);
+          var ck = bucket + '::' + key;
+          var used = consumed[ck] || { qty: 0, mt: 0 };
+          var availQty = d.qty - used.qty;
+          var availMt = d.mt - used.mt;
+          if (availQty > 0.001) {
+            var takeQty = Math.min(reqQty, availQty);
+            var ratio = availQty > 0 ? (takeQty / availQty) : 0;
+            var takeMt = Math.max(0, availMt * ratio);
+            consumed[ck] = { qty: used.qty + takeQty, mt: used.mt + takeMt };
+            return { matchedQty: takeQty, matchedMt: takeMt, totalPoolQty: d.qty, dateMatched: true };
+          }
+          return null;
+        }
+
+        // Strict Date + Qty match: Delivery Date (Sheet1) === BaseDocDate (Sheet2)
+        if (hasDate && hasBaseDate) {
+          var hit = null;
+          if (hasCust && hasItem && itemLow) hit = tryPool('byCustItemDate', custLow + '||' + itemLow + '||' + dateIso);
+          if (!hit && hasCust) hit = tryPool('byCustGrpDate', custLow + '||' + grpLow + '||' + dateIso);
+          if (!hit && hasCust) hit = tryPool('byCustDate', custLow + '||' + dateIso);
+          if (!hit && !hasCust) hit = tryPool('byGrpDate', grpLow + '||' + dateIso);
+          if (hit) return hit;
+
+          // Check whether Sheet2 had a sale on a DIFFERENT BaseDocDate (so we can report mismatch clearly)
+          var otherDelta = hasCust ? getS2Delta(prevS2, nextS2, 'byCustAll', custLow) : getS2Delta(prevS2, nextS2, 'byGrpAll', grpLow);
+          return { matchedQty: 0, matchedMt: 0, dateMatched: false, otherDateQty: otherDelta.qty > 0.001 ? otherDelta.qty : 0 };
+        }
+
+        // Fallback only when Delivery Date or BaseDocDate is not present
+        var fb = hasCust ? tryPool('byCustAll', custLow) : tryPool('byGrpAll', grpLow);
+        if (fb) { fb.dateMatched = false; fb.noDateCol = true; return fb; }
+        return { matchedQty: 0, matchedMt: 0, dateMatched: false, otherDateQty: 0, noDateCol: true };
+      }
+
+      function checkS2Reversal(customer, itemObj, dateIso, prevS2, nextS2) {
+        if (!dateIso || dateIso === '__NONE__' || !nextS2 || !nextS2.hasBaseDate) return 0;
+        var custLow = String(customer || '').trim().toLowerCase();
+        var itemLow = String((itemObj && itemObj.item) || '').trim().toLowerCase();
+        var grpLow = String((itemObj && itemObj.group) || '').trim().toLowerCase();
+        var d = { qty: 0 };
+        if (nextS2.hasCust && nextS2.hasItem && itemLow) d = getS2Delta(prevS2, nextS2, 'byCustItemDate', custLow + '||' + itemLow + '||' + dateIso);
+        if (d.qty >= -0.001 && nextS2.hasCust) d = getS2Delta(prevS2, nextS2, 'byCustGrpDate', custLow + '||' + grpLow + '||' + dateIso);
+        if (d.qty >= -0.001 && !nextS2.hasCust) d = getS2Delta(prevS2, nextS2, 'byGrpDate', grpLow + '||' + dateIso);
+        return d.qty < -0.001 ? Math.abs(d.qty) : 0;
+      }
+
+      function itemDateMap(itemObj) {
+        if (itemObj && itemObj.byDate && Object.keys(itemObj.byDate).length) return itemObj.byDate;
+        var m = {};
+        m['__NONE__'] = { qty: itemObj ? itemObj.qty : 0, weight: itemObj ? itemObj.weight : 0 };
+        return m;
       }
 
       function diffCrossSheet(prevS1, nextS1, prevS2, nextS2) {
@@ -2155,30 +2283,33 @@
         var pMap = {}, nMap = {};
         prevS1.forEach(function (c) { pMap[c.customer] = c; });
         nextS1.forEach(function (c) { nMap[c.customer] = c; });
-
-        var dGrp = {};
-        FIXED_PRODUCTS.forEach(function (p) {
-          var k = p.toLowerCase();
-          var d = (nextS2.byGrp[k] || 0) - ((prevS2 && prevS2.byGrp && prevS2.byGrp[k]) || 0);
-          if (d > 0.005) dGrp[k] = d;
-        });
+        var consumed = {};
 
         state.hlCust = {}; state.hlItem = {};
         nextS1.forEach(function (nc) {
           var pc = pMap[nc.customer];
           if (!pc) {
             state.hlCust[nc.customer] = 'new';
+            var dList = (nc.delDates || []).map(isoToDMY).join(', ');
             out.push({
               id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer,
               badge: 'New Order', tone: 'ok',
-              summary: 'New order added (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty) + ', ' + fmt1(nc.totalWeight) + ' kg).',
-              bullets: nc.items.map(function (it) { return 'Added "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)'; })
+              summary: 'New order added (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty) + ', ' + fmt1(nc.totalWeight) + ' kg' + (dList ? (', Del Date: ' + dList) : '') + ').',
+              bullets: nc.items.map(function (it) {
+                var idt = (it.delDates || []).map(isoToDMY).join(', ');
+                return 'Added "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (idt ? (' [Del: ' + idt + ']') : '');
+              })
             });
             return;
           }
-          var bullets = [], reduced = false, redGrps = {};
-          if (pc.slpName !== nc.slpName) bullets.push('Sales Rep: ' + (pc.slpName || '—') + ' → ' + (nc.slpName || '—'));
-          if (pc.comments !== nc.comments) bullets.push('Remarks updated: "' + (nc.comments || '(cleared)') + '"');
+
+          var bullets = [];
+          var addedQtyTotal = 0, billedQtyTotal = 0, billedMtTotal = 0, unbilledRedTotal = 0, otherChanges = 0;
+          var matchedDateSet = {}, unmatchedDateSet = {}, otherDateMismatch = false;
+
+          if (pc.slpName !== nc.slpName) { otherChanges++; bullets.push('Sales Rep: ' + (pc.slpName || '—') + ' → ' + (nc.slpName || '—')); }
+          if (pc.comments !== nc.comments) { otherChanges++; bullets.push('Remarks updated: "' + (nc.comments || '(cleared)') + '"'); }
+
           var pIt = {}, nIt = {};
           pc.items.forEach(function (x) { pIt[x.item] = x; });
           nc.items.forEach(function (x) { nIt[x.item] = x; });
@@ -2187,31 +2318,114 @@
             var old = pIt[it.item];
             if (!old) {
               state.hlItem[nc.customer + '::' + it.item] = 'new';
-              bullets.push('Added "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)');
+              addedQtyTotal += it.qty;
+              var nDts = (it.delDates || []).map(isoToDMY).join(', ');
+              bullets.push('Added "' + it.item + '" — Qty +' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (nDts ? (' [Del: ' + nDts + ']') : ''));
               return;
             }
-            var ch = [];
-            if (old.qty !== it.qty) { ch.push('Qty ' + fmtQty(old.qty) + '→' + fmtQty(it.qty)); if (it.qty < old.qty) { reduced = true; redGrps[it.group.toLowerCase()] = true; } }
-            if (fmt1(old.weight) !== fmt1(it.weight)) { ch.push('Wt ' + fmt1(old.weight) + '→' + fmt1(it.weight) + ' kg'); if (it.weight < old.weight) { reduced = true; redGrps[it.group.toLowerCase()] = true; } }
-            if (ch.length) {
-              state.hlItem[nc.customer + '::' + it.item] = 'updated';
-              bullets.push('"' + it.item + '": ' + ch.join(', '));
-            }
+
+            var oBD = itemDateMap(old), nBD = itemDateMap(it);
+            var dKeySet = {};
+            Object.keys(oBD).forEach(function (dk) { dKeySet[dk] = true; });
+            Object.keys(nBD).forEach(function (dk) { dKeySet[dk] = true; });
+            var dKeys = Object.keys(dKeySet).sort();
+            var itemChanged = false;
+
+            dKeys.forEach(function (dk) {
+              var oRec = oBD[dk] || { qty: 0, weight: 0 };
+              var nRec = nBD[dk] || { qty: 0, weight: 0 };
+              var dq = nRec.qty - oRec.qty;
+              var dw = nRec.weight - oRec.weight;
+              var dLbl = dk !== '__NONE__' ? isoToDMY(dk) : '';
+
+              if (dq < -0.001) {
+                itemChanged = true;
+                var red = Math.abs(dq);
+                var m = matchS2DateQty(nc.customer, it, dk, red, prevS2, nextS2, consumed);
+                if (m.matchedQty >= red - 0.01) {
+                  billedQtyTotal += red; billedMtTotal += m.matchedMt;
+                  if (dLbl) matchedDateSet[dLbl] = true;
+                  bullets.push('"' + it.item + '": Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' — Billed ' + fmtQty(red) + ' in Sheet2' + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ' matched)') : ''));
+                } else if (m.matchedQty > 0.001) {
+                  var remUnb = red - m.matchedQty;
+                  billedQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt; unbilledRedTotal += remUnb;
+                  if (dLbl) matchedDateSet[dLbl] = true;
+                  bullets.push('"' + it.item + '": Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + ', Qty changed -' + fmtQty(remUnb));
+                } else {
+                  unbilledRedTotal += red;
+                  if (dLbl) unmatchedDateSet[dLbl] = true;
+                  if (m.otherDateQty > 0.001) otherDateMismatch = true;
+                  var note = m.otherDateQty > 0.001
+                    ? ('Sheet2 BaseDocDate did not match Del Date ' + (dLbl || '—'))
+                    : ('Not billed in Sheet2' + (dLbl ? (' for BaseDocDate ' + dLbl) : ''));
+                  bullets.push('"' + it.item + '": Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' (-' + fmtQty(red) + ', ' + note + ')');
+                }
+              } else if (dq > 0.001) {
+                itemChanged = true;
+                addedQtyTotal += dq;
+                var revQty = checkS2Reversal(nc.customer, it, dk, prevS2, nextS2);
+                var revNote = revQty > 0.001 ? (' — Sheet2 reduced by ' + fmtQty(revQty) + ' on BaseDocDate ' + dLbl) : '';
+                bullets.push('"' + it.item + '": Qty Added +' + fmtQty(dq) + ' (' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + (dLbl ? (', Del Date ' + dLbl) : '') + ')' + revNote);
+              } else if (Math.abs(dw) > 0.05) {
+                itemChanged = true;
+                otherChanges++;
+                bullets.push('"' + it.item + '": Wt ' + fmt1(oRec.weight) + '→' + fmt1(nRec.weight) + ' kg' + (dLbl ? (' (Del Date ' + dLbl + ')') : ''));
+              }
+            });
+
+            if (itemChanged) state.hlItem[nc.customer + '::' + it.item] = 'updated';
           });
+
           pc.items.forEach(function (old) {
             if (!nIt[old.item]) {
-              reduced = true; redGrps[old.group.toLowerCase()] = true;
-              bullets.push('Removed "' + old.item + '" (was Qty ' + fmtQty(old.qty) + ')');
+              var oBD = itemDateMap(old);
+              Object.keys(oBD).sort().forEach(function (dk) {
+                var oRec = oBD[dk];
+                if (!oRec || oRec.qty <= 0.001) return;
+                var dLbl = dk !== '__NONE__' ? isoToDMY(dk) : '';
+                var m = matchS2DateQty(nc.customer, old, dk, oRec.qty, prevS2, nextS2, consumed);
+                if (m.matchedQty >= oRec.qty - 0.01) {
+                  billedQtyTotal += oRec.qty; billedMtTotal += m.matchedMt;
+                  if (dLbl) matchedDateSet[dLbl] = true;
+                  bullets.push('Billed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + ' matched in Sheet2' + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ')') : ''));
+                } else if (m.matchedQty > 0.001) {
+                  var rem = oRec.qty - m.matchedQty;
+                  billedQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt; unbilledRedTotal += rem;
+                  if (dLbl) matchedDateSet[dLbl] = true;
+                  bullets.push('Removed "' + old.item + '" — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + ', Removed/Changed ' + fmtQty(rem));
+                } else {
+                  unbilledRedTotal += oRec.qty;
+                  if (dLbl) unmatchedDateSet[dLbl] = true;
+                  if (m.otherDateQty > 0.001) otherDateMismatch = true;
+                  bullets.push('Removed "' + old.item + '" (Qty ' + fmtQty(oRec.qty) + (dLbl ? (', Del Date ' + dLbl) : '') + ' — Not billed on BaseDocDate)');
+                }
+              });
             }
           });
+
           if (bullets.length) {
             state.hlCust[nc.customer] = 'updated';
-            var badge = 'Order Modified', tone = 'warn', summary = bullets.length + ' consolidated changes in Sheet1.';
-            if (reduced) {
-              var mt = (nextS2.byCust[nc.customer] || 0) - ((prevS2 && prevS2.byCust && prevS2.byCust[nc.customer]) || 0);
-              if (mt <= 0.005) { mt = 0; Object.keys(redGrps).forEach(function (g) { if (dGrp[g]) mt += dGrp[g]; }); }
-              if (mt > 0.005) { badge = 'Billed → Sheet2'; tone = 'ok'; summary = 'Matched with Sheet2 Sales (+' + fmt2(mt) + ' MT).'; }
-              else { summary = 'Reduced/edited in Sheet1 (No matching Sheet2 sale yet).'; }
+            var mDates = Object.keys(matchedDateSet).join(', ');
+            var uDates = Object.keys(unmatchedDateSet).join(', ');
+            var badge = 'Order Changed', tone = 'warn', summary = bullets.length + ' consolidated change(s) in Sheet1.';
+
+            if (billedQtyTotal > 0.001 && unbilledRedTotal <= 0.001 && addedQtyTotal <= 0.001 && otherChanges === 0) {
+              badge = 'Billed → Sheet2'; tone = 'ok';
+              summary = 'Verified Billed: Qty ' + fmtQty(billedQtyTotal) + (billedMtTotal > 0.005 ? (' (+' + fmt2(billedMtTotal) + ' MT)') : '') + (mDates ? (' matched on Del/BaseDocDate ' + mDates + '.') : ' matched in Sheet2.');
+            } else if (addedQtyTotal > 0.001 && billedQtyTotal <= 0.001 && unbilledRedTotal <= 0.001) {
+              badge = 'Qty Added'; tone = 'ok';
+              summary = 'Qty Added +' + fmtQty(addedQtyTotal) + ' in Sheet1 (verified against Sheet2).';
+            } else if (billedQtyTotal > 0.001) {
+              badge = 'Billed + Changed'; tone = 'warn';
+              var parts = ['Billed Qty ' + fmtQty(billedQtyTotal) + (mDates ? (' on ' + mDates) : '')];
+              if (addedQtyTotal > 0.001) parts.push('Added +' + fmtQty(addedQtyTotal));
+              if (unbilledRedTotal > 0.001) parts.push('Changed/Removed -' + fmtQty(unbilledRedTotal));
+              summary = parts.join(' | ') + '.';
+            } else if (unbilledRedTotal > 0.001) {
+              badge = 'Qty Changed'; tone = 'warn';
+              summary = 'Qty reduced by ' + fmtQty(unbilledRedTotal) + ' in Sheet1' +
+                (otherDateMismatch ? (' — Sheet2 BaseDocDate did not match Del Date' + (uDates ? (' ' + uDates) : '') + '.')
+                  : (' — No matching Sheet2 billing' + (uDates ? (' on BaseDocDate ' + uDates) : '') + '.'));
             }
             out.push({ id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer, badge: badge, tone: tone, summary: summary, bullets: bullets });
           }
@@ -2219,14 +2433,51 @@
 
         prevS1.forEach(function (pc) {
           if (!nMap[pc.customer]) {
-            var mt = (nextS2.byCust[pc.customer] || 0) - ((prevS2 && prevS2.byCust && prevS2.byCust[pc.customer]) || 0);
-            if (mt <= 0.005) { mt = 0; (pc.groups || []).forEach(function (g) { if (dGrp[g]) mt += dGrp[g]; }); }
-            var ver = mt > 0.005;
+            var bullets = [], billedQty = 0, billedMt = 0, unbilledQty = 0;
+            var matchedDateSet = {}, unmatchedDateSet = {}, otherDateMismatch = false;
+
+            pc.items.forEach(function (old) {
+              var oBD = itemDateMap(old);
+              Object.keys(oBD).sort().forEach(function (dk) {
+                var oRec = oBD[dk];
+                if (!oRec || oRec.qty <= 0.001) return;
+                var dLbl = dk !== '__NONE__' ? isoToDMY(dk) : '';
+                var m = matchS2DateQty(pc.customer, old, dk, oRec.qty, prevS2, nextS2, consumed);
+                if (m.matchedQty >= oRec.qty - 0.01) {
+                  billedQty += oRec.qty; billedMt += m.matchedMt;
+                  if (dLbl) matchedDateSet[dLbl] = true;
+                  bullets.push('Billed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ' matched)') : ''));
+                } else if (m.matchedQty > 0.001) {
+                  var rem = oRec.qty - m.matchedQty;
+                  billedQty += m.matchedQty; billedMt += m.matchedMt; unbilledQty += rem;
+                  if (dLbl) matchedDateSet[dLbl] = true;
+                  bullets.push('"' + old.item + '": Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + ', Removed ' + fmtQty(rem));
+                } else {
+                  unbilledQty += oRec.qty;
+                  if (dLbl) unmatchedDateSet[dLbl] = true;
+                  if (m.otherDateQty > 0.001) otherDateMismatch = true;
+                  bullets.push('Removed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (dLbl ? (' (Del Date ' + dLbl + ' — Not in Sheet2 BaseDocDate)') : ''));
+                }
+              });
+            });
+
+            var mDates = Object.keys(matchedDateSet).join(', ');
+            var uDates = Object.keys(unmatchedDateSet).join(', ');
+            var badge = 'Order Removed', tone = 'err', summary = '';
+            if (billedQty > 0.001 && unbilledQty <= 0.001) {
+              badge = 'Billed → Sheet2'; tone = 'ok';
+              summary = 'Order fully billed in Sheet2 (Qty ' + fmtQty(billedQty) + (billedMt > 0.005 ? (', +' + fmt2(billedMt) + ' MT') : '') + (mDates ? (', Del/BaseDocDate ' + mDates + ' matched') : '') + ').';
+            } else if (billedQty > 0.001) {
+              badge = 'Billed + Removed'; tone = 'warn';
+              summary = 'Billed Qty ' + fmtQty(billedQty) + (mDates ? (' on ' + mDates) : '') + ' in Sheet2; Qty ' + fmtQty(unbilledQty) + ' removed without Sheet2 BaseDocDate match.';
+            } else {
+              summary = 'Order removed from Sheet1 (Qty ' + fmtQty(unbilledQty) + ')' +
+                (otherDateMismatch ? (' — Sheet2 BaseDocDate did not match Del Date' + (uDates ? (' ' + uDates) : '') + '.')
+                  : (' — Not billed in Sheet2' + (uDates ? (' for BaseDocDate ' + uDates) : '') + '.'));
+            }
             out.push({
               id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: pc.customer,
-              badge: ver ? 'Billed → Sheet2' : 'Order Removed', tone: ver ? 'ok' : 'err',
-              summary: ver ? ('Order removed from Sheet1 & matched in Sheet2 (+' + fmt2(mt) + ' MT).') : 'Order removed from Sheet1 (Not in Sheet2).',
-              bullets: pc.items.map(function (it) { return 'Removed "' + it.item + '" (Qty ' + fmtQty(it.qty) + ')'; })
+              badge: badge, tone: tone, summary: summary, bullets: bullets
             });
           }
         });
