@@ -280,6 +280,23 @@
     }
     .combo-opt:hover, .combo-opt.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 700; }
 
+    /* Quick Search Box */
+    .qsearch-wrap { position: relative; min-width: 185px; max-width: 250px; flex: 1 1 185px; }
+    .qsearch-box {
+      display: flex; align-items: center; background: var(--bg);
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+      padding: 0 6px 0 8px; min-height: 32px; gap: 4px;
+    }
+    .qsearch-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 173, 239, 0.16); }
+    .qsearch-inp { width: 100%; border: none; outline: none; font-size: 12px; font-weight: 600; background: transparent; min-width: 0; }
+    .qsearch-clr {
+      display: none; width: 20px; height: 20px; border-radius: 4px;
+      color: var(--muted); font-size: 12px; font-weight: 700;
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .qsearch-clr.show { display: inline-flex; }
+    .qsearch-clr:hover { background: var(--subtle); color: var(--text); }
+
     .spin { animation: spin 0.85s linear infinite; }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
@@ -635,6 +652,9 @@
               <select id="repSelect" class="sel" title="Sales Rep (SlpName)">
                 <option value="__ALL__">All Sales Reps</option>
               </select>
+              <select id="grpSelect" class="sel" title="Item Group">
+                <option value="__ALL__">All Item Groups</option>
+              </select>
               <div class="combo-wrap" id="custCombo">
                 <div class="combo-box">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00adef" stroke-width="2.4">
@@ -644,6 +664,16 @@
                   <input id="custSearch" type="text" class="combo-inp" value="All Customers (Select All)" autocomplete="off" />
                 </div>
                 <div id="custDropdown" class="combo-dd"></div>
+              </div>
+              <div class="qsearch-wrap">
+                <div class="qsearch-box">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.4" style="flex-shrink:0;">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input id="quickSearch" type="text" class="qsearch-inp" placeholder="Quick search..." autocomplete="off" />
+                  <button id="btnClearQuick" type="button" class="qsearch-clr" title="Clear Quick Search" aria-label="Clear Quick Search">✕</button>
+                </div>
               </div>
               <button id="btnResetFilters" type="button" class="btn btn-sm">Reset Filters</button>
             </div>
@@ -1001,9 +1031,12 @@
         filteredCustomers: [],
         warehouses: [],
         salesReps: [],
+        itemGroups: [],
         selWh: '__ALL__',
         selRep: '__ALL__',
+        selGrp: '__ALL__',
         selCust: '__ALL__',
+        quickQuery: '',
         salesReport: { rows: [], totals: { o91: 0, o102: 0, cVal: 0 }, maxDate: '' },
         overall: {
           liveMap: {},
@@ -1929,22 +1962,23 @@
       function colsS2(h) {
         var c = { group: -1, weight: -1, qty: -1, baseDate: -1, docDate: -1, wh: -1, customer: -1 };
         for (var i = 0; i < h.length; i++) {
-          var k = String(h[i] || '').trim().toLowerCase();
+          var k = String(h[i] || '').trim().toLowerCase().replace(/\s+/g, ' ');
           if (k === 'item group' || (c.group === -1 && k === 'group name')) c.group = i;
           else if (k === 'weightinkgs' || (c.weight === -1 && k === 'weight')) c.weight = i;
           else if (k === 'qty') c.qty = i;
           else if (k === 'basedocdate' || k === 'base doc date' || k === 'base docdate') c.baseDate = i;
-          else if (k === 'docdate' || k === 'doc date' || k === 'posting date' || k === 'invoice date') c.docDate = i;
+          else if (k === 'docdate' || k === 'doc date' || k === 'doc. date' || k === 'document date' || k === 'posting date' || k === 'invoice date') c.docDate = i;
           else if (k === 'warehouse code' || k === 'whscode' || k === 'warehouse' || k === 'whs') c.wh = i;
           else if (k === 'customer/vendor name' || k === 'customer name') c.customer = i;
         }
         return c;
       }
 
-      function aggregateOrders(s1, whF, repF) {
+      function aggregateOrders(s1, whF, repF, grpF) {
         var c = colsS1(s1.headers);
         var map = {};
         var orderKeys = [];
+        var grpLow = (grpF && grpF !== '__ALL__') ? String(grpF).trim().toLowerCase() : '';
         for (var i = 0; i < s1.rows.length; i++) {
           var r = s1.rows[i];
           var cust = c.customer >= 0 ? String(r[c.customer] || '').trim() : '';
@@ -1954,6 +1988,7 @@
           if (!cust || !isValidProd(grp)) continue;
           if (whF !== '__ALL__' && wh !== whF) continue;
           if (repF !== '__ALL__' && slp !== repF) continue;
+          if (grpLow && grp.toLowerCase() !== grpLow) continue;
 
           var qty = c.qty >= 0 ? parseNum(r[c.qty]) : 0;
           var wt = c.weight >= 0 ? parseNum(r[c.weight]) : 0;
@@ -2077,7 +2112,7 @@
           var bIso = c2.baseDate >= 0 ? parseDateISO(r2[c2.baseDate]) : '';
           var dIso = c2.docDate >= 0 ? parseDateISO(r2[c2.docDate]) : '';
           var logIso = bIso || dIso;
-          var soldIso = bIso || dIso;
+          var soldIso = (c2.docDate >= 0) ? dIso : bIso;
           if (logIso) {
             var rec2 = ensureDay(map, logIso), g2 = rec2.groups[grp2];
             if (wh2 === '91') { rec2.b91 += mt2; g2.b91 += mt2; }
@@ -2261,13 +2296,15 @@
 
           safeSave(KEYS.SNAP_S1, nextCusts); safeSave(KEYS.SNAP_S2, nextS2Sum);
 
-          var whSet = {}, repSet = {};
+          var whSet = {}, repSet = {}, grpSet = {};
           nextCusts.forEach(function (c) {
             c.warehouses.forEach(function (w) { whSet[w] = true; });
             if (c.slpName) repSet[c.slpName] = true;
+            (c.groups || []).forEach(function (g) { grpSet[g] = true; });
           });
           state.warehouses = Object.keys(whSet).sort();
           state.salesReps = Object.keys(repSet).sort(function (a, b) { return a.toUpperCase().localeCompare(b.toUpperCase()); });
+          state.itemGroups = FIXED_PRODUCTS.filter(function (p) { return !!grpSet[p.toLowerCase()]; });
 
           state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           state.secsLeft = SYNC_SECONDS;
@@ -2362,11 +2399,15 @@
           state.warehouses.map(function (w) { return '<option value="' + esc(w) + '"' + (w === state.selWh ? ' selected' : '') + '>' + esc(whLabel(w)) + '</option>'; }).join('');
         el.repSelect.innerHTML = '<option value="__ALL__">All Sales Reps</option>' +
           state.salesReps.map(function (r) { return '<option value="' + esc(r) + '"' + (r === state.selRep ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('');
+        var grpList = state.itemGroups.length ? state.itemGroups : FIXED_PRODUCTS;
+        if (state.selGrp !== '__ALL__' && grpList.indexOf(state.selGrp) === -1) state.selGrp = '__ALL__';
+        el.grpSelect.innerHTML = '<option value="__ALL__">All Item Groups</option>' +
+          grpList.map(function (g) { return '<option value="' + esc(g) + '"' + (g === state.selGrp ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
         renderCustDropdown('');
       }
 
       function renderCustDropdown(q) {
-        var base = aggregateOrders(state.rawS1, state.selWh, state.selRep);
+        var base = aggregateOrders(state.rawS1, state.selWh, state.selRep, state.selGrp);
         var ql = String(q || '').trim().toLowerCase();
         var html = '<div class="combo-opt ' + (state.selCust === '__ALL__' ? 'active' : '') + '" data-v="__ALL__"><span>All Customers (Select All)</span><span>' + base.length + '</span></div>';
         base.forEach(function (c) {
@@ -2376,9 +2417,59 @@
         el.custDropdown.innerHTML = html;
       }
 
+      function applyQuickSearch(list, query) {
+        var q = String(query || '').trim().toLowerCase();
+        if (!q) return list;
+        var words = q.split(/\s+/).filter(Boolean);
+        if (!words.length) return list;
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+          var c = list[i];
+          var custBase = (
+            c.customer + ' ' +
+            (c.slpName || '') + ' ' +
+            (c.warehouses || []).join(' ') + ' ' +
+            (c.comments || '')
+          ).toLowerCase();
+          var matchedItems = [];
+          for (var j = 0; j < c.items.length; j++) {
+            var it = c.items[j];
+            var hay = custBase + ' ' +
+              (it.item || '').toLowerCase() + ' ' +
+              (it.group || '').toLowerCase() + ' ' +
+              (it.inStock || '').toLowerCase() + ' ' +
+              fmtQty(it.qty) + ' ' + fmt1(it.weight);
+            var ok = true;
+            for (var w = 0; w < words.length; w++) {
+              if (hay.indexOf(words[w]) === -1) { ok = false; break; }
+            }
+            if (ok) matchedItems.push(it);
+          }
+          if (matchedItems.length) {
+            var tQty = 0, tWt = 0;
+            for (var m = 0; m < matchedItems.length; m++) {
+              tQty += matchedItems[m].qty;
+              tWt += matchedItems[m].weight;
+            }
+            out.push({
+              customer: c.customer,
+              totalQty: tQty,
+              totalWeight: Number(tWt.toFixed(2)),
+              slpName: c.slpName,
+              comments: c.comments,
+              warehouses: c.warehouses,
+              groups: c.groups,
+              items: matchedItems
+            });
+          }
+        }
+        return out;
+      }
+
       function renderOrders() {
-        var list = aggregateOrders(state.rawS1, state.selWh, state.selRep);
+        var list = aggregateOrders(state.rawS1, state.selWh, state.selRep, state.selGrp);
         if (state.selCust !== '__ALL__') list = list.filter(function (c) { return c.customer === state.selCust; });
+        if (state.quickQuery) list = applyQuickSearch(list, state.quickQuery);
         state.filteredCustomers = list;
         el.ordersEmpty.style.display = list.length ? 'none' : 'block';
         el.ordersGrid.className = list.length === 1 ? 'orders-grid single' : 'orders-grid';
@@ -2596,7 +2687,9 @@
         if (!list.length) { showToast('No Orders', 'No customer orders to export.', 'warn'); return; }
         var sub = 'Warehouse: ' + (state.selWh === '__ALL__' ? 'All' : whLabel(state.selWh)) +
           '  |  Sales Rep: ' + (state.selRep === '__ALL__' ? 'All' : state.selRep) +
-          '  |  Customer: ' + (state.selCust === '__ALL__' ? 'All' : state.selCust);
+          '  |  Item Group: ' + (state.selGrp === '__ALL__' ? 'All' : state.selGrp) +
+          '  |  Customer: ' + (state.selCust === '__ALL__' ? 'All' : state.selCust) +
+          (state.quickQuery ? ('  |  Search: "' + state.quickQuery + '"') : '');
         var doc = new PdfDoc('Customer Orders Report', sub);
         var colW = [doc.contentW * 0.56, doc.contentW * 0.14, doc.contentW * 0.15, doc.contentW * 0.15];
         var blk = [0.059, 0.090, 0.165], hdrFill = [0.973, 0.980, 0.988];
@@ -2962,6 +3055,9 @@
           playChime();
           fireNativeNotifs(notifs);
         }
+        var gSetSim = {};
+        nextCusts.forEach(function (c) { (c.groups || []).forEach(function (g) { gSetSim[g] = true; }); });
+        state.itemGroups = FIXED_PRODUCTS.filter(function (p) { return !!gSetSim[p.toLowerCase()]; });
         populateOrderFilters(); renderOrders(); renderSalesReport(); renderOverall(); renderNotifs();
         showToast('Simulated', notifs.length + ' consolidated customer update(s) generated.', 'ok');
       }
@@ -3089,6 +3185,25 @@
           renderCustDropdown('');
           renderOrders();
         });
+        el.grpSelect.addEventListener('change', function () {
+          state.selGrp = el.grpSelect.value;
+          state.selCust = '__ALL__';
+          el.custSearch.value = 'All Customers (Select All)';
+          renderCustDropdown('');
+          renderOrders();
+        });
+        el.quickSearch.addEventListener('input', function () {
+          state.quickQuery = String(el.quickSearch.value || '');
+          el.btnClearQuick.classList.toggle('show', state.quickQuery.length > 0);
+          renderOrders();
+        });
+        el.btnClearQuick.addEventListener('click', function () {
+          state.quickQuery = '';
+          el.quickSearch.value = '';
+          el.btnClearQuick.classList.remove('show');
+          el.quickSearch.focus();
+          renderOrders();
+        });
         el.custSearch.addEventListener('focus', function () {
           if (el.custSearch.value === 'All Customers (Select All)') el.custSearch.value = '';
           renderCustDropdown(el.custSearch.value);
@@ -3116,9 +3231,10 @@
           }
         });
         el.btnResetFilters.addEventListener('click', function () {
-          state.selWh = '__ALL__'; state.selRep = '__ALL__'; state.selCust = '__ALL__';
-          el.whSelect.value = '__ALL__'; el.repSelect.value = '__ALL__';
+          state.selWh = '__ALL__'; state.selRep = '__ALL__'; state.selGrp = '__ALL__'; state.selCust = '__ALL__'; state.quickQuery = '';
+          el.whSelect.value = '__ALL__'; el.repSelect.value = '__ALL__'; el.grpSelect.value = '__ALL__';
           el.custSearch.value = 'All Customers (Select All)';
+          el.quickSearch.value = ''; el.btnClearQuick.classList.remove('show');
           renderCustDropdown(''); renderOrders();
         });
         el.btnOrdersWA.addEventListener('click', copyOrdersWhatsApp);
@@ -3199,9 +3315,10 @@
           var cust = card.getAttribute('data-cust');
           if (cust) {
             state.activeView = 'orders';
-            state.selWh = '__ALL__'; state.selRep = '__ALL__'; state.selCust = cust;
-            el.whSelect.value = '__ALL__'; el.repSelect.value = '__ALL__';
+            state.selWh = '__ALL__'; state.selRep = '__ALL__'; state.selGrp = '__ALL__'; state.selCust = cust; state.quickQuery = '';
+            el.whSelect.value = '__ALL__'; el.repSelect.value = '__ALL__'; el.grpSelect.value = '__ALL__';
             el.custSearch.value = cust;
+            el.quickSearch.value = ''; el.btnClearQuick.classList.remove('show');
             el.notifDrawer.classList.remove('open');
             showActiveView(); renderOrders();
           }
@@ -3286,7 +3403,7 @@
           'btnGoogleSheet', 'sideDot', 'sideModeText', 'sideLastSync', 'sideCountdown',
           'btnSyncNow', 'syncSpinner', 'btnPauseSync', 'btnLandscape', 'btnExit',
           'viewWelcome', 'btnWelcomeConnect', 'btnWelcomeCsv',
-          'viewOrders', 'whSelect', 'repSelect', 'custCombo', 'custSearch', 'custDropdown',
+          'viewOrders', 'whSelect', 'repSelect', 'grpSelect', 'custCombo', 'custSearch', 'custDropdown', 'quickSearch', 'btnClearQuick',
           'btnResetFilters', 'btnOrdersWA', 'btnOrdersPdf', 'btnOrdersXls', 'ordersGrid', 'ordersEmpty',
           'viewReport', 'srDatePill', 'btnSrXls', 'btnSrPdf', 'btnSrPrint', 'thSalesAsOf', 'srBody', 'srMaxDelDate',
           'viewOverall', 'btnOvLive', 'btnOvMerged', 'ovHistCount', 'ovPreset', 'ovWh',
