@@ -912,7 +912,7 @@
         <button id="btnCancelExitX" type="button" class="btn btn-sm">✕</button>
       </div>
       <div class="m-body">
-        <p style="font-size:12.5px;color:var(--text-2);">Auto-sync will stop cleanly. You can reopen Sheet Info anytime.</p>
+        <p style="font-size:12.5px;color:var(--text-2);">All customer order data will be saved automatically before exiting so changes can be identified on the next sync.</p>
       </div>
       <div class="m-ftr" style="justify-content:flex-end;">
         <button id="btnCancelExit" type="button" class="btn btn-sm">Cancel</button>
@@ -961,6 +961,9 @@
         CONFIG: 'si_v5_config',
         SNAP_S1: 'si_v5_snap_s1',
         SNAP_S2: 'si_v5_snap_s2',
+        RAW_S1: 'si_v5_raw_s1',
+        RAW_S2: 'si_v5_raw_s2',
+        LAST_SYNC: 'si_v5_last_sync',
         NOTIFS: 'si_v5_notifs',
         HISTORY: 'si_v5_history',
         CHIME: 'si_v5_chime'
@@ -2288,23 +2291,27 @@
         state.hlCust = {}; state.hlItem = {};
         nextS1.forEach(function (nc) {
           var pc = pMap[nc.customer];
+
+          // Condition 1: Completely new customer data -> New Order
           if (!pc) {
             state.hlCust[nc.customer] = 'new';
             var dList = (nc.delDates || []).map(isoToDMY).join(', ');
             out.push({
               id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer,
               badge: 'New Order', tone: 'ok',
-              summary: 'New order added (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty) + ', ' + fmt1(nc.totalWeight) + ' kg' + (dList ? (', Del Date: ' + dList) : '') + ').',
+              summary: 'New order (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty) + ', ' + fmt1(nc.totalWeight) + ' kg' + (dList ? (', Del Date: ' + dList) : '') + ').',
               bullets: nc.items.map(function (it) {
                 var idt = (it.delDates || []).map(isoToDMY).join(', ');
-                return 'Added "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (idt ? (' [Del: ' + idt + ']') : '');
+                return 'New order item: "' + it.item + '" — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (idt ? (' [Del: ' + idt + ']') : '');
               })
             });
             return;
           }
 
           var bullets = [];
-          var addedQtyTotal = 0, billedQtyTotal = 0, billedMtTotal = 0, unbilledRedTotal = 0, otherChanges = 0;
+          var newItemCount = 0, removedItemCount = 0;
+          var partBilledQtyTotal = 0, fullItemBilledCount = 0, fullItemBilledQty = 0, billedMtTotal = 0;
+          var qtyReducedTotal = 0, qtyIncreasedTotal = 0, otherChanges = 0;
           var matchedDateSet = {}, unmatchedDateSet = {}, otherDateMismatch = false;
 
           if (pc.slpName !== nc.slpName) { otherChanges++; bullets.push('Sales Rep: ' + (pc.slpName || '—') + ' → ' + (nc.slpName || '—')); }
@@ -2316,11 +2323,13 @@
 
           nc.items.forEach(function (it) {
             var old = pIt[it.item];
+
+            // Condition 3: One of the items is added in order -> New Item Added
             if (!old) {
               state.hlItem[nc.customer + '::' + it.item] = 'new';
-              addedQtyTotal += it.qty;
+              newItemCount++;
               var nDts = (it.delDates || []).map(isoToDMY).join(', ');
-              bullets.push('Added "' + it.item + '" — Qty +' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (nDts ? (' [Del: ' + nDts + ']') : ''));
+              bullets.push('New item added: "' + it.item + '" — Qty +' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (nDts ? (' [Del: ' + nDts + ']') : ''));
               return;
             }
 
@@ -2330,6 +2339,23 @@
             Object.keys(nBD).forEach(function (dk) { dKeySet[dk] = true; });
             var dKeys = Object.keys(dKeySet).sort();
             var itemChanged = false;
+
+            // Handle pure Delivery Date reschedule (same total qty, no Sheet2 billing) cleanly
+            if (Math.abs(it.qty - old.qty) <= 0.001) {
+              var oldDtsStr = (old.delDates || []).map(isoToDMY).join(', ');
+              var newDtsStr = (it.delDates || []).map(isoToDMY).join(', ');
+              if (oldDtsStr !== newDtsStr) {
+                itemChanged = true;
+                otherChanges++;
+                bullets.push('"' + it.item + '": Delivery Date changed ' + (oldDtsStr || '—') + ' → ' + (newDtsStr || '—') + ' (Qty ' + fmtQty(it.qty) + ')');
+              } else if (Math.abs(it.weight - old.weight) > 0.05) {
+                itemChanged = true;
+                otherChanges++;
+                bullets.push('"' + it.item + '": Weight ' + fmt1(old.weight) + '→' + fmt1(it.weight) + ' kg');
+              }
+              if (itemChanged) state.hlItem[nc.customer + '::' + it.item] = 'updated';
+              return;
+            }
 
             dKeys.forEach(function (dk) {
               var oRec = oBD[dk] || { qty: 0, weight: 0 };
@@ -2342,40 +2368,46 @@
                 itemChanged = true;
                 var red = Math.abs(dq);
                 var m = matchS2DateQty(nc.customer, it, dk, red, prevS2, nextS2, consumed);
+
+                // Condition 5: Item qty reduced and part qty is billed -> Part Qty of Item Billed
                 if (m.matchedQty >= red - 0.01) {
-                  billedQtyTotal += red; billedMtTotal += m.matchedMt;
+                  partBilledQtyTotal += red; billedMtTotal += m.matchedMt;
                   if (dLbl) matchedDateSet[dLbl] = true;
-                  bullets.push('"' + it.item + '": Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' — Billed ' + fmtQty(red) + ' in Sheet2' + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ' matched)') : ''));
+                  bullets.push('Part qty of item billed: "' + it.item + '" — Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' (Billed ' + fmtQty(red) + ' in Sheet2' + (dLbl ? (', Del/BaseDocDate ' + dLbl + ' matched') : '') + ')');
                 } else if (m.matchedQty > 0.001) {
                   var remUnb = red - m.matchedQty;
-                  billedQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt; unbilledRedTotal += remUnb;
+                  partBilledQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt;
+                  qtyReducedTotal += remUnb;
                   if (dLbl) matchedDateSet[dLbl] = true;
-                  bullets.push('"' + it.item + '": Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + ', Qty changed -' + fmtQty(remUnb));
+                  bullets.push('Part qty of item billed: "' + it.item + '" — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + '; Item qty reduced by ' + fmtQty(remUnb) + ' (Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ')');
                 } else {
-                  unbilledRedTotal += red;
+                  // Condition 6: Item qty reduced and not billed -> Item Qty Reduced
+                  qtyReducedTotal += red;
                   if (dLbl) unmatchedDateSet[dLbl] = true;
                   if (m.otherDateQty > 0.001) otherDateMismatch = true;
                   var note = m.otherDateQty > 0.001
                     ? ('Sheet2 BaseDocDate did not match Del Date ' + (dLbl || '—'))
-                    : ('Not billed in Sheet2' + (dLbl ? (' for BaseDocDate ' + dLbl) : ''));
-                  bullets.push('"' + it.item + '": Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' (-' + fmtQty(red) + ', ' + note + ')');
+                    : ('not billed in Sheet2' + (dLbl ? (' for BaseDocDate ' + dLbl) : ''));
+                  bullets.push('Item qty reduced: "' + it.item + '" — Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' (-' + fmtQty(red) + ', ' + note + ')');
                 }
               } else if (dq > 0.001) {
+                // Condition 7: Item qty increased and not billed -> Item Qty Increased
                 itemChanged = true;
-                addedQtyTotal += dq;
+                qtyIncreasedTotal += dq;
                 var revQty = checkS2Reversal(nc.customer, it, dk, prevS2, nextS2);
                 var revNote = revQty > 0.001 ? (' — Sheet2 reduced by ' + fmtQty(revQty) + ' on BaseDocDate ' + dLbl) : '';
-                bullets.push('"' + it.item + '": Qty Added +' + fmtQty(dq) + ' (' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + (dLbl ? (', Del Date ' + dLbl) : '') + ')' + revNote);
+                bullets.push('Item qty increased: "' + it.item + '" — Qty ' + fmtQty(oRec.qty) + '→' + fmtQty(nRec.qty) + ' (+' + fmtQty(dq) + (dLbl ? (', Del Date ' + dLbl) : '') + ')' + revNote);
               } else if (Math.abs(dw) > 0.05) {
                 itemChanged = true;
                 otherChanges++;
-                bullets.push('"' + it.item + '": Wt ' + fmt1(oRec.weight) + '→' + fmt1(nRec.weight) + ' kg' + (dLbl ? (' (Del Date ' + dLbl + ')') : ''));
+                bullets.push('"' + it.item + '": Weight ' + fmt1(oRec.weight) + '→' + fmt1(nRec.weight) + ' kg' + (dLbl ? (' (Del Date ' + dLbl + ')') : ''));
               }
             });
 
             if (itemChanged) state.hlItem[nc.customer + '::' + it.item] = 'updated';
           });
 
+          // Condition 4: One of the items is removed in order -> Item Removed (or Item Billed if matched in Sheet2)
           pc.items.forEach(function (old) {
             if (!nIt[old.item]) {
               var oBD = itemDateMap(old);
@@ -2385,19 +2417,20 @@
                 var dLbl = dk !== '__NONE__' ? isoToDMY(dk) : '';
                 var m = matchS2DateQty(nc.customer, old, dk, oRec.qty, prevS2, nextS2, consumed);
                 if (m.matchedQty >= oRec.qty - 0.01) {
-                  billedQtyTotal += oRec.qty; billedMtTotal += m.matchedMt;
+                  fullItemBilledCount++; fullItemBilledQty += oRec.qty; billedMtTotal += m.matchedMt;
                   if (dLbl) matchedDateSet[dLbl] = true;
-                  bullets.push('Billed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + ' matched in Sheet2' + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ')') : ''));
+                  bullets.push('Item billed: "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + ' matched in Sheet2' + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ')') : ''));
                 } else if (m.matchedQty > 0.001) {
                   var rem = oRec.qty - m.matchedQty;
-                  billedQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt; unbilledRedTotal += rem;
+                  partBilledQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt;
+                  removedItemCount++;
                   if (dLbl) matchedDateSet[dLbl] = true;
-                  bullets.push('Removed "' + old.item + '" — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + ', Removed/Changed ' + fmtQty(rem));
+                  bullets.push('Part qty of item billed: "' + old.item + '" — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + '; Item removed: Qty ' + fmtQty(rem));
                 } else {
-                  unbilledRedTotal += oRec.qty;
+                  removedItemCount++;
                   if (dLbl) unmatchedDateSet[dLbl] = true;
                   if (m.otherDateQty > 0.001) otherDateMismatch = true;
-                  bullets.push('Removed "' + old.item + '" (Qty ' + fmtQty(oRec.qty) + (dLbl ? (', Del Date ' + dLbl) : '') + ' — Not billed on BaseDocDate)');
+                  bullets.push('Item removed: "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (dLbl ? (' (Del Date ' + dLbl + ', not billed on BaseDocDate)') : ' (not billed in Sheet2)'));
                 }
               });
             }
@@ -2407,33 +2440,53 @@
             state.hlCust[nc.customer] = 'updated';
             var mDates = Object.keys(matchedDateSet).join(', ');
             var uDates = Object.keys(unmatchedDateSet).join(', ');
-            var badge = 'Order Changed', tone = 'warn', summary = bullets.length + ' consolidated change(s) in Sheet1.';
+            var flags = [], summaryParts = [];
 
-            if (billedQtyTotal > 0.001 && unbilledRedTotal <= 0.001 && addedQtyTotal <= 0.001 && otherChanges === 0) {
-              badge = 'Billed → Sheet2'; tone = 'ok';
-              summary = 'Verified Billed: Qty ' + fmtQty(billedQtyTotal) + (billedMtTotal > 0.005 ? (' (+' + fmt2(billedMtTotal) + ' MT)') : '') + (mDates ? (' matched on Del/BaseDocDate ' + mDates + '.') : ' matched in Sheet2.');
-            } else if (addedQtyTotal > 0.001 && billedQtyTotal <= 0.001 && unbilledRedTotal <= 0.001) {
-              badge = 'Qty Added'; tone = 'ok';
-              summary = 'Qty Added +' + fmtQty(addedQtyTotal) + ' in Sheet1 (verified against Sheet2).';
-            } else if (billedQtyTotal > 0.001) {
-              badge = 'Billed + Changed'; tone = 'warn';
-              var parts = ['Billed Qty ' + fmtQty(billedQtyTotal) + (mDates ? (' on ' + mDates) : '')];
-              if (addedQtyTotal > 0.001) parts.push('Added +' + fmtQty(addedQtyTotal));
-              if (unbilledRedTotal > 0.001) parts.push('Changed/Removed -' + fmtQty(unbilledRedTotal));
-              summary = parts.join(' | ') + '.';
-            } else if (unbilledRedTotal > 0.001) {
-              badge = 'Qty Changed'; tone = 'warn';
-              summary = 'Qty reduced by ' + fmtQty(unbilledRedTotal) + ' in Sheet1' +
-                (otherDateMismatch ? (' — Sheet2 BaseDocDate did not match Del Date' + (uDates ? (' ' + uDates) : '') + '.')
-                  : (' — No matching Sheet2 billing' + (uDates ? (' on BaseDocDate ' + uDates) : '') + '.'));
+            if (newItemCount > 0) {
+              flags.push('New Item Added');
+              summaryParts.push(newItemCount === 1 ? 'New item added' : ('New items added (' + newItemCount + ')'));
             }
-            out.push({ id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer, badge: badge, tone: tone, summary: summary, bullets: bullets });
+            if (partBilledQtyTotal > 0.001) {
+              flags.push('Part Qty Billed');
+              summaryParts.push('Part qty of item billed: Qty ' + fmtQty(partBilledQtyTotal) + (mDates ? (' (Del/BaseDocDate ' + mDates + ')') : ''));
+            }
+            if (fullItemBilledCount > 0) {
+              flags.push('Item Billed');
+              summaryParts.push('Item billed: Qty ' + fmtQty(fullItemBilledQty) + (mDates ? (' on ' + mDates) : ''));
+            }
+            if (removedItemCount > 0) {
+              flags.push('Item Removed');
+              summaryParts.push(removedItemCount === 1 ? 'Item removed' : ('Items removed (' + removedItemCount + ')'));
+            }
+            if (qtyReducedTotal > 0.001) {
+              flags.push('Item Qty Reduced');
+              summaryParts.push('Item qty reduced by ' + fmtQty(qtyReducedTotal) + (otherDateMismatch ? (' (BaseDocDate mismatch' + (uDates ? (': ' + uDates) : '') + ')') : (' (not billed' + (uDates ? (' on ' + uDates) : '') + ')')));
+            }
+            if (qtyIncreasedTotal > 0.001) {
+              flags.push('Item Qty Increased');
+              summaryParts.push('Item qty increased by ' + fmtQty(qtyIncreasedTotal));
+            }
+            if (otherChanges > 0 && !flags.length) {
+              flags.push('Order Updated');
+              summaryParts.push(otherChanges + ' detail update(s)');
+            }
+
+            var badge = flags.length === 1 ? flags[0] : (flags.length === 2 ? (flags[0] + ' + ' + flags[1]) : (flags[0] + ' + ' + (flags.length - 1) + ' more'));
+            var tone = 'warn';
+            if (removedItemCount === 0 && qtyReducedTotal <= 0.001 && otherChanges === 0) tone = 'ok';
+            else if (flags.length === 1 && removedItemCount > 0) tone = 'err';
+
+            out.push({
+              id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer,
+              badge: badge, tone: tone, summary: summaryParts.join(' | ') + '.', bullets: bullets
+            });
           }
         });
 
+        // Condition 2: Entire customer order removed -> Order Canceled (or Order Billed if matched in Sheet2)
         prevS1.forEach(function (pc) {
           if (!nMap[pc.customer]) {
-            var bullets = [], billedQty = 0, billedMt = 0, unbilledQty = 0;
+            var bullets = [], billedQty = 0, billedMt = 0, canceledQty = 0;
             var matchedDateSet = {}, unmatchedDateSet = {}, otherDateMismatch = false;
 
             pc.items.forEach(function (old) {
@@ -2449,31 +2502,31 @@
                   bullets.push('Billed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (dLbl ? (' (Del/BaseDocDate ' + dLbl + ' matched)') : ''));
                 } else if (m.matchedQty > 0.001) {
                   var rem = oRec.qty - m.matchedQty;
-                  billedQty += m.matchedQty; billedMt += m.matchedMt; unbilledQty += rem;
+                  billedQty += m.matchedQty; billedMt += m.matchedMt; canceledQty += rem;
                   if (dLbl) matchedDateSet[dLbl] = true;
-                  bullets.push('"' + old.item + '": Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + ', Removed ' + fmtQty(rem));
+                  bullets.push('Part qty of item billed: "' + old.item + '" — Billed ' + fmtQty(m.matchedQty) + (dLbl ? (' on ' + dLbl) : '') + '; Canceled Qty ' + fmtQty(rem));
                 } else {
-                  unbilledQty += oRec.qty;
+                  canceledQty += oRec.qty;
                   if (dLbl) unmatchedDateSet[dLbl] = true;
                   if (m.otherDateQty > 0.001) otherDateMismatch = true;
-                  bullets.push('Removed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (dLbl ? (' (Del Date ' + dLbl + ' — Not in Sheet2 BaseDocDate)') : ''));
+                  bullets.push('Order canceled — "' + old.item + '" (Qty ' + fmtQty(oRec.qty) + (dLbl ? (', Del Date ' + dLbl + ', not in Sheet2 BaseDocDate') : '') + ')');
                 }
               });
             });
 
             var mDates = Object.keys(matchedDateSet).join(', ');
             var uDates = Object.keys(unmatchedDateSet).join(', ');
-            var badge = 'Order Removed', tone = 'err', summary = '';
-            if (billedQty > 0.001 && unbilledQty <= 0.001) {
-              badge = 'Billed → Sheet2'; tone = 'ok';
+            var badge = 'Order Canceled', tone = 'err', summary = '';
+            if (billedQty > 0.001 && canceledQty <= 0.001) {
+              badge = 'Order Billed'; tone = 'ok';
               summary = 'Order fully billed in Sheet2 (Qty ' + fmtQty(billedQty) + (billedMt > 0.005 ? (', +' + fmt2(billedMt) + ' MT') : '') + (mDates ? (', Del/BaseDocDate ' + mDates + ' matched') : '') + ').';
             } else if (billedQty > 0.001) {
-              badge = 'Billed + Removed'; tone = 'warn';
-              summary = 'Billed Qty ' + fmtQty(billedQty) + (mDates ? (' on ' + mDates) : '') + ' in Sheet2; Qty ' + fmtQty(unbilledQty) + ' removed without Sheet2 BaseDocDate match.';
+              badge = 'Part Billed + Order Canceled'; tone = 'warn';
+              summary = 'Part qty billed (' + fmtQty(billedQty) + (mDates ? (' on ' + mDates) : '') + ') in Sheet2; remaining Qty ' + fmtQty(canceledQty) + ' canceled.';
             } else {
-              summary = 'Order removed from Sheet1 (Qty ' + fmtQty(unbilledQty) + ')' +
-                (otherDateMismatch ? (' — Sheet2 BaseDocDate did not match Del Date' + (uDates ? (' ' + uDates) : '') + '.')
-                  : (' — Not billed in Sheet2' + (uDates ? (' for BaseDocDate ' + uDates) : '') + '.'));
+              summary = 'Order canceled (Qty ' + fmtQty(canceledQty) + ' removed from Sheet1' +
+                (otherDateMismatch ? (' — Sheet2 BaseDocDate did not match Del Date' + (uDates ? (' ' + uDates) : '') + ').')
+                  : (' — not billed in Sheet2' + (uDates ? (' for BaseDocDate ' + uDates) : '') + ').'));
             }
             out.push({
               id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: pc.customer,
@@ -2483,7 +2536,6 @@
         });
         return out;
       }
-
       async function fireNativeNotifs(notifs) {
         try {
           var ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
@@ -2504,6 +2556,66 @@
       // =======================================================================
       // 7. SYNC ORCHESTRATOR
       // =======================================================================
+      function saveAllAppData(reason, precomputedS2Sum) {
+        try {
+          if (state.allCustomers && state.allCustomers.length) {
+            safeSave(KEYS.SNAP_S1, state.allCustomers);
+          }
+          var s2Sum = precomputedS2Sum || ((state.rawS2 && state.rawS2.headers && state.rawS2.headers.length) ? summarizeS2(state.rawS2) : null);
+          if (s2Sum) safeSave(KEYS.SNAP_S2, s2Sum);
+          safeSave(KEYS.HISTORY, state.overall.savedMap);
+          safeSave(KEYS.NOTIFS, state.notifs);
+          safeSave(KEYS.LAST_SYNC, state.lastSync);
+          if (state.rawS1 && state.rawS1.headers && state.rawS1.headers.length) {
+            safeSave(KEYS.RAW_S1, state.rawS1);
+          }
+          if (state.rawS2 && state.rawS2.headers && state.rawS2.headers.length) {
+            safeSave(KEYS.RAW_S2, state.rawS2);
+          }
+          if (reason) logDiag('Auto-saved customer order data (' + state.allCustomers.length + ' customers) [' + reason + '].');
+        } catch (e) {
+          logDiag('Auto-save warning: ' + (e && e.message ? e.message : e));
+        }
+      }
+
+      function restoreSavedAppData() {
+        var savedRawS1 = safeLoad(KEYS.RAW_S1, null);
+        var savedRawS2 = safeLoad(KEYS.RAW_S2, null);
+        var savedSnapS1 = safeLoad(KEYS.SNAP_S1, []);
+        var savedLastSync = safeLoad(KEYS.LAST_SYNC, '—');
+
+        if (savedLastSync) state.lastSync = savedLastSync;
+
+        if (savedRawS1 && savedRawS1.headers && savedRawS1.headers.length) {
+          state.rawS1 = savedRawS1;
+          state.rawS2 = (savedRawS2 && savedRawS2.headers) ? savedRawS2 : { headers: [], rows: [] };
+          state.allCustomers = aggregateOrders(state.rawS1, '__ALL__', '__ALL__');
+          state.salesReport = computeSalesReport(state.rawS1, state.rawS2);
+          var ov = computeOverall(state.rawS1, state.rawS2);
+          state.overall.liveMap = ov.map;
+          state.overall.hasOtherWh = ov.hasOtherWh;
+        } else if (savedSnapS1 && savedSnapS1.length) {
+          state.allCustomers = savedSnapS1;
+        }
+
+        if (state.allCustomers.length) {
+          var whSet = {}, repSet = {}, grpSet = {};
+          state.allCustomers.forEach(function (c) {
+            (c.warehouses || []).forEach(function (w) { whSet[w] = true; });
+            if (c.slpName) repSet[c.slpName] = true;
+            (c.groups || []).forEach(function (g) { grpSet[g] = true; });
+          });
+          state.warehouses = Object.keys(whSet).sort();
+          state.salesReps = Object.keys(repSet).sort(function (a, b) { return a.toUpperCase().localeCompare(b.toUpperCase()); });
+          state.itemGroups = FIXED_PRODUCTS.filter(function (p) { return !!grpSet[p.toLowerCase()]; });
+          populateOrderFilters();
+          renderOrders();
+          renderSalesReport();
+          renderOverall();
+          logDiag('Restored saved customer orders (' + state.allCustomers.length + ' customers) for change detection.');
+        }
+      }
+
       function setBanner(text, type) {
         if (!el.mBanner) return;
         el.mBanner.textContent = text;
@@ -2543,8 +2655,6 @@
           Object.keys(ov.map).forEach(function (k) { state.overall.savedMap[k] = ov.map[k]; });
           safeSave(KEYS.HISTORY, state.overall.savedMap);
 
-          safeSave(KEYS.SNAP_S1, nextCusts); safeSave(KEYS.SNAP_S2, nextS2Sum);
-
           var whSet = {}, repSet = {}, grpSet = {};
           nextCusts.forEach(function (c) {
             c.warehouses.forEach(function (w) { whSet[w] = true; });
@@ -2557,6 +2667,7 @@
 
           state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           state.secsLeft = SYNC_SECONDS;
+          saveAllAppData('sync', nextS2Sum);
           updateStatusUI();
 
           if (isManual) setBanner('Connected! Sheet1: ' + s1.rows.length + ' rows, Sheet2: ' + s2.rows.length + ' rows.', 'ok');
@@ -2653,8 +2764,21 @@
         renderCustDropdown('');
       }
 
+      function getOrdersForFilters(whF, repF, grpF) {
+        if (state.rawS1 && state.rawS1.headers && state.rawS1.headers.length) {
+          return aggregateOrders(state.rawS1, whF, repF, grpF);
+        }
+        var grpLow = (grpF && grpF !== '__ALL__') ? String(grpF).trim().toLowerCase() : '';
+        return (state.allCustomers || []).filter(function (c) {
+          if (whF !== '__ALL__' && (c.warehouses || []).indexOf(whF) === -1) return false;
+          if (repF !== '__ALL__' && (c.slpName || '') !== repF) return false;
+          if (grpLow && (c.groups || []).indexOf(grpLow) === -1) return false;
+          return true;
+        });
+      }
+
       function renderCustDropdown(q) {
-        var base = aggregateOrders(state.rawS1, state.selWh, state.selRep, state.selGrp);
+        var base = getOrdersForFilters(state.selWh, state.selRep, state.selGrp);
         var ql = String(q || '').trim().toLowerCase();
         var html = '<div class="combo-opt ' + (state.selCust === '__ALL__' ? 'active' : '') + '" data-v="__ALL__"><span>All Customers (Select All)</span><span>' + base.length + '</span></div>';
         base.forEach(function (c) {
@@ -2714,7 +2838,7 @@
       }
 
       function renderOrders() {
-        var list = aggregateOrders(state.rawS1, state.selWh, state.selRep, state.selGrp);
+        var list = getOrdersForFilters(state.selWh, state.selRep, state.selGrp);
         if (state.selCust !== '__ALL__') list = list.filter(function (c) { return c.customer === state.selCust; });
         if (state.quickQuery) list = applyQuickSearch(list, state.quickQuery);
         state.filteredCustomers = list;
@@ -3362,6 +3486,7 @@
         el.btnCancelExit.addEventListener('click', function () { el.exitModal.classList.remove('open'); });
         el.btnConfirmExit.addEventListener('click', function () {
           el.exitModal.classList.remove('open');
+          saveAllAppData('before-exit');
           stopTimer();
           var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
           if (capApp && typeof capApp.exitApp === 'function') {
@@ -3373,6 +3498,16 @@
         el.btnReopen.addEventListener('click', function () {
           el.exitScreen.classList.remove('open');
           startTimer();
+          if (state.config && (state.config.mode === 'public' || state.config.mode === 'script')) {
+            runSync(false, false);
+          }
+        });
+
+        // Auto-save customer order data whenever app is hidden, paused, or closed
+        window.addEventListener('pagehide', function () { saveAllAppData('pagehide'); });
+        window.addEventListener('beforeunload', function () { saveAllAppData('beforeunload'); });
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') saveAllAppData('background');
         });
 
         // Customer Orders Filters & Exports
@@ -3582,10 +3717,13 @@
           location.reload();
         });
 
-        // Android Hardware Back Button
+        // Android Hardware Back Button & Background Auto-Save
         try {
           var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
           if (capApp && typeof capApp.addListener === 'function') {
+            capApp.addListener('appStateChange', function (st) {
+              if (st && st.isActive === false) saveAllAppData('android-pause');
+            });
             capApp.addListener('backButton', function () {
               if (el.notifDrawer.classList.contains('open')) el.notifDrawer.classList.remove('open');
               else if (el.sheetModal.classList.contains('open')) el.sheetModal.classList.remove('open');
@@ -3637,6 +3775,7 @@
         }
 
         bindAllEvents();
+        restoreSavedAppData();
         updateStatusUI();
         showActiveView();
         renderNotifs();
