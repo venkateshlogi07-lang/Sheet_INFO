@@ -1104,8 +1104,20 @@
       function pad2(n) { return n < 10 ? '0' + n : String(n); }
       function fmt1(n) { return (Number(n) || 0).toFixed(1); }
       function fmt2(n) { return (Number(n) || 0).toFixed(2); }
-      function fmtQty(n) {
+      function isTataKosh(p) { return String(p || '').trim().toLowerCase() === 'tata kosh'; }
+      function custHasTataKosh(c) {
+        if (!c) return false;
+        if (c.items && c.items.length) {
+          for (var i = 0; i < c.items.length; i++) {
+            if (isTataKosh(c.items[i].group)) return true;
+          }
+          return false;
+        }
+        return !!(c.groups && c.groups.indexOf('tata kosh') !== -1);
+      }
+      function fmtQty(n, grp) {
         var v = Number(n) || 0;
+        if (grp && isTataKosh(grp)) return v.toFixed(3);
         return Math.floor(v) === v ? String(v) : String(parseFloat(v.toFixed(2)));
       }
       function isValidProd(p) { return !!ALLOWED_SET[String(p || '').trim().toLowerCase()]; }
@@ -1466,10 +1478,11 @@
         return [
           '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
-          '<numFmts count="3">',
+          '<numFmts count="4">',
           '  <numFmt numFmtId="164" formatCode="0.0"/>',
           '  <numFmt numFmtId="165" formatCode="0.00"/>',
           '  <numFmt numFmtId="166" formatCode="#,##0.##"/>',
+          '  <numFmt numFmtId="167" formatCode="0.000"/>',
           '</numFmts>',
           '<fonts count="4">',
           '  <font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>',
@@ -1502,7 +1515,7 @@
           '  </border>',
           '</borders>',
           '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
-          '<cellXfs count="18">',
+          '<cellXfs count="20">',
           '  <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="center"/></xf>',
           '  <xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>',
           '  <xf numFmtId="166" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
@@ -1521,6 +1534,8 @@
           '  <xf numFmtId="165" fontId="1" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
           '  <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>',
           '  <xf numFmtId="165" fontId="2" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
+          '  <xf numFmtId="167" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
+          '  <xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
           '</cellXfs>',
           '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>',
           '</styleSheet>'
@@ -2085,7 +2100,7 @@
           var o = map[k];
           return {
             customer: o.customer,
-            totalQty: o.totalQty,
+            totalQty: Number(o.totalQty.toFixed(4)),
             totalWeight: Number(o.totalWeight.toFixed(2)),
             slpName: o.slpName,
             comments: o.commList.join(' | '),
@@ -2102,7 +2117,7 @@
                   itemNo: rec.itemNo,
                   group: rec.group,
                   delIso: rec.delIso,
-                  qty: rec.qty,
+                  qty: Number(rec.qty.toFixed(4)),
                   weight: Number(rec.weight.toFixed(2))
                 };
               });
@@ -2110,7 +2125,7 @@
                 item: it.item,
                 itemNo: it.itemNo,
                 group: it.group,
-                qty: it.qty,
+                qty: Number(it.qty.toFixed(4)),
                 weight: Number(it.weight.toFixed(2)),
                 inStock: it.inStock,
                 delDates: Object.keys(it.delDates).sort(),
@@ -2339,10 +2354,10 @@
           var used = consumed[fk] || { qty: 0, mt: 0 };
           var availQty = dQty - used.qty;
           var availMt = dMt - used.mt;
-          if (availQty <= 0.001) return;
+          if (availQty <= 0.0004) return;
 
           if (lineMatchesS2Entry(customer, itemDesc, lineRec, nE, nextS2)) {
-            if (remaining > 0.001) {
+            if (remaining > 0.0004) {
               var takeQty = Math.min(remaining, availQty);
               var ratio = availQty > 0 ? (takeQty / availQty) : 0;
               var takeMt = Math.max(0, availMt * ratio);
@@ -2368,7 +2383,7 @@
           var pE = pLines[fk];
           var nE = nLines[fk];
           var dQty = (nE ? nE.qty : 0) - pE.qty;
-          if (dQty < -0.001 && lineMatchesS2Entry(customer, itemDesc, lineRec, pE, nextS2)) {
+          if (dQty < -0.0004 && lineMatchesS2Entry(customer, itemDesc, lineRec, pE, nextS2)) {
             rev += Math.abs(dQty);
           }
         });
@@ -2404,6 +2419,7 @@
 
       function diffCrossSheet(prevS1, nextS1, prevS2, nextS2) {
         if (!prevS1 || !prevS1.length) return [];
+        var EPS = 0.0004;
         var out = [], time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         var pMap = {}, nMap = {};
         prevS1.forEach(function (c) { pMap[c.customer] = c; });
@@ -2418,14 +2434,15 @@
           if (!pc) {
             state.hlCust[nc.customer] = 'new';
             var dList = (nc.delDates || []).map(isoToDMY).join(', ');
+            var ncTK = custHasTataKosh(nc) ? 'tata kosh' : '';
             out.push({
               id: 'n' + Date.now() + Math.random(), time: time, unread: true, customer: nc.customer,
               badge: 'New Order', tone: 'ok',
-              summary: 'New order (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty) + ', ' + fmt1(nc.totalWeight) + ' kg' + (dList ? (', Del Date: ' + dList) : '') + ').',
+              summary: 'New order (' + nc.items.length + ' items, Qty ' + fmtQty(nc.totalQty, ncTK) + ', ' + fmt1(nc.totalWeight) + ' kg' + (dList ? (', Del Date: ' + dList) : '') + ').',
               bullets: nc.items.map(function (it) {
                 var idt = (it.delDates || []).map(isoToDMY).join(', ');
                 var ic = it.itemNo ? (' [' + it.itemNo + ']') : '';
-                return 'New order item: "' + it.item + '"' + ic + ' — Qty ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (idt ? (' [Del: ' + idt + ']') : '');
+                return 'New order item: "' + it.item + '"' + ic + ' — Qty ' + fmtQty(it.qty, it.group) + ' (' + fmt1(it.weight) + ' kg)' + (idt ? (' [Del: ' + idt + ']') : '');
               })
             });
             return;
@@ -2433,8 +2450,12 @@
 
           var bullets = [];
           var newItemCount = 0, removedItemCount = 0;
-          var partBilledQtyTotal = 0, fullItemBilledCount = 0, fullItemBilledQty = 0, billedMtTotal = 0;
-          var qtyReducedTotal = 0, qtyIncreasedTotal = 0, otherChanges = 0;
+          var existingAddedList = [], existingAddedQtyTotal = 0, existingAddedTK = false;
+          var partBilledQtyTotal = 0, partBilledTK = false;
+          var fullItemBilledCount = 0, fullItemBilledQty = 0, fullBilledTK = false, billedMtTotal = 0;
+          var qtyReducedTotal = 0, qtyReducedTK = false;
+          var qtyIncreasedTotal = 0, qtyIncreasedTK = false;
+          var otherChanges = 0;
           var matchedMetaSet = {}, unmatchedMetaSet = {}, mismatchDetected = false;
 
           if (pc.slpName !== nc.slpName) { otherChanges++; bullets.push('Sales Rep: ' + (pc.slpName || '—') + ' → ' + (nc.slpName || '—')); }
@@ -2446,17 +2467,26 @@
 
           nc.items.forEach(function (it) {
             var old = pIt[it.item];
+            var grp = it.group;
 
             // Condition 3: One of the items is added in order -> New Item Added
             if (!old) {
               state.hlItem[nc.customer + '::' + it.item] = 'new';
               newItemCount++;
+              var nBLNew = itemLineMap(it);
+              var docSetNew = {};
+              Object.keys(nBLNew).forEach(function (lk) { if (nBLNew[lk] && nBLNew[lk].docNum) docSetNew[nBLNew[lk].docNum] = true; });
+              var docStrNew = Object.keys(docSetNew).join(', ');
               var nDts = (it.delDates || []).map(isoToDMY).join(', ');
               var icTag = it.itemNo ? (' [' + it.itemNo + ']') : '';
-              bullets.push('New item added: "' + it.item + '"' + icTag + ' — Qty +' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg)' + (nDts ? (' [Del: ' + nDts + ']') : ''));
+              var extraNew = [];
+              if (docStrNew) extraNew.push('Doc ' + docStrNew);
+              if (nDts) extraNew.push('Del: ' + nDts);
+              bullets.push('New item added: "' + it.item + '"' + icTag + ' — Qty +' + fmtQty(it.qty, grp) + ' (' + fmt1(it.weight) + ' kg)' + (extraNew.length ? (' [' + extraNew.join(', ') + ']') : ''));
               return;
             }
 
+            // Existing item for same customer: analyze across all documents/lines
             var oBL = itemLineMap(old), nBL = itemLineMap(it);
             var lKeySet = {};
             Object.keys(oBL).forEach(function (lk) { lKeySet[lk] = true; });
@@ -2464,72 +2494,126 @@
             var lKeys = Object.keys(lKeySet).sort();
             var itemChanged = false;
 
-            // Handle pure Delivery Date / Doc No reschedule with identical total qty
-            if (Math.abs(it.qty - old.qty) <= 0.001) {
+            // Step A: Collect per-line decreases & increases (distinguishing new doc lines vs edited lines)
+            var decLines = [], incLines = [], wtOnlyLines = [];
+            lKeys.forEach(function (lk) {
+              var oRec = oBL[lk] || null;
+              var nRec = nBL[lk] || null;
+              var refRec = nRec || oRec;
+              var oQty = oRec ? oRec.qty : 0;
+              var nQty = nRec ? nRec.qty : 0;
+              var oWt = oRec ? oRec.weight : 0;
+              var nWt = nRec ? nRec.weight : 0;
+              var dq = nQty - oQty;
+              var dw = nWt - oWt;
+              if (dq < -EPS) {
+                decLines.push({ lk: lk, oRec: oRec, nRec: nRec, refRec: refRec, oQty: oQty, nQty: nQty, red: Math.abs(dq) });
+              } else if (dq > EPS) {
+                incLines.push({ lk: lk, oRec: oRec, nRec: nRec, refRec: refRec, oQty: oQty, nQty: nQty, add: dq, isNewDocLine: !oRec || oQty <= EPS });
+              } else if (Math.abs(dw) > 0.05) {
+                wtOnlyLines.push({ refRec: refRec, oWt: oWt, nWt: nWt });
+              }
+            });
+
+            // Step B: Verify every decreased document line against Sheet2 billing FIRST
+            var unbilledDecLines = [];
+            var remDecTotal = 0;
+            var billedThisItem = 0;
+            decLines.forEach(function (dl) {
+              var metaLbl = fmtLineMeta(dl.refRec);
+              var m = matchS2Line(nc.customer, it.item, dl.refRec, dl.red, prevS2, nextS2, consumed);
+              if (m.matchedQty > EPS) {
+                itemChanged = true;
+                var takeBilled = Math.min(dl.red, m.matchedQty);
+                billedThisItem += takeBilled;
+                partBilledQtyTotal += takeBilled;
+                if (isTataKosh(grp)) partBilledTK = true;
+                billedMtTotal += m.matchedMt;
+                if (metaLbl) matchedMetaSet[metaLbl] = true;
+                var remAfterBill = dl.red - takeBilled;
+                if (remAfterBill > EPS) {
+                  remDecTotal += remAfterBill;
+                  unbilledDecLines.push({ refRec: dl.refRec, oQty: dl.oQty, nQty: dl.nQty, rem: remAfterBill, partialKeyHit: m.partialKeyHit });
+                }
+                bullets.push('Part qty of item billed: "' + it.item + '" — Total Qty ' + fmtQty(old.qty, grp) + '→' + fmtQty(it.qty, grp) + ' (Billed ' + fmtQty(takeBilled, grp) + ' in Sheet2' + (metaLbl ? (', ' + metaLbl + ' matched') : '') + ')');
+              } else {
+                remDecTotal += dl.red;
+                unbilledDecLines.push({ refRec: dl.refRec, oQty: dl.oQty, nQty: dl.nQty, rem: dl.red, partialKeyHit: m.partialKeyHit });
+              }
+            });
+
+            // Step C: Net unbilled decreases against increases across different documents of the SAME item
+            // (so moving/splitting/renumbering the same item across documents never triggers false removal/reduction)
+            var remIncTotal = 0;
+            incLines.forEach(function (il) { remIncTotal += il.add; });
+            var netUnbilled = remIncTotal - remDecTotal;
+
+            if (netUnbilled > EPS) {
+              // Net addition to an existing item!
+              itemChanged = true;
+              var toAttribute = netUnbilled;
+              // Allocate net increase across new-document lines first, then edited existing-document lines
+              var newDocAdded = 0, newDocLabels = [], editedIncAdded = 0, editedLabels = [];
+              incLines.forEach(function (il) {
+                if (toAttribute <= EPS) return;
+                var take = Math.min(toAttribute, il.add);
+                toAttribute -= take;
+                var ml = fmtLineMeta(il.refRec);
+                var revQty = checkS2LineReversal(nc.customer, it.item, il.refRec, prevS2, nextS2);
+                var revSuffix = revQty > EPS ? (' — Sheet2 reduced by ' + fmtQty(revQty, grp)) : '';
+                if (il.isNewDocLine) {
+                  newDocAdded += take;
+                  if (ml) newDocLabels.push(ml + revSuffix);
+                  else if (revSuffix) newDocLabels.push(revSuffix.replace(/^ — /, ''));
+                } else {
+                  editedIncAdded += take;
+                  if (ml) editedLabels.push(ml + revSuffix);
+                  else if (revSuffix) editedLabels.push(revSuffix.replace(/^ — /, ''));
+                }
+              });
+
+              if (newDocAdded > EPS) {
+                existingAddedQtyTotal += newDocAdded;
+                if (isTataKosh(grp)) existingAddedTK = true;
+                existingAddedList.push({ item: it.item, qty: newDocAdded, oldQty: old.qty, newQty: it.qty, group: grp });
+                bullets.push('Existing item added: "' + it.item + '" — added by +' + fmtQty(newDocAdded, grp) + ' (Total Qty ' + fmtQty(old.qty, grp) + '→' + fmtQty(it.qty, grp) + (newDocLabels.length ? (', ' + newDocLabels.join('; ')) : '') + ')');
+              }
+              if (editedIncAdded > EPS) {
+                qtyIncreasedTotal += editedIncAdded;
+                if (isTataKosh(grp)) qtyIncreasedTK = true;
+                bullets.push('Item qty increased: "' + it.item + '" — Qty ' + fmtQty(old.qty, grp) + '→' + fmtQty(it.qty, grp) + ' (+' + fmtQty(editedIncAdded, grp) + (editedLabels.length ? (', ' + editedLabels.join('; ')) : '') + ')');
+              }
+            } else if (netUnbilled < -EPS) {
+              // Net unbilled reduction on this item
+              itemChanged = true;
+              var netRed = Math.abs(netUnbilled);
+              qtyReducedTotal += netRed;
+              if (isTataKosh(grp)) qtyReducedTK = true;
+              var redMetas = [], hasMismatch = false;
+              unbilledDecLines.forEach(function (ul) {
+                var ml = fmtLineMeta(ul.refRec);
+                if (ml) { unmatchedMetaSet[ml] = true; redMetas.push(ml); }
+                if (ul.partialKeyHit) { mismatchDetected = true; hasMismatch = true; }
+              });
+              var redMetaStr = redMetas.join('; ');
+              var note = hasMismatch
+                ? ('Sheet2 Doc/Item/Group/Desc/Date did not match' + (redMetaStr ? (' [' + redMetaStr + ']') : ''))
+                : ('not billed in Sheet2' + (redMetaStr ? (' [' + redMetaStr + ']') : ''));
+              bullets.push('Item qty reduced: "' + it.item + '" — Qty ' + fmtQty(old.qty, grp) + '→' + fmtQty(it.qty, grp) + ' (-' + fmtQty(netRed, grp) + ', ' + note + ')');
+            } else if (billedThisItem <= EPS) {
+              // Net qty unchanged (and nothing billed): check if delivery date or weight changed cleanly
               var oldDtsStr = (old.delDates || []).map(isoToDMY).join(', ');
               var newDtsStr = (it.delDates || []).map(isoToDMY).join(', ');
               if (oldDtsStr !== newDtsStr) {
                 itemChanged = true;
                 otherChanges++;
-                bullets.push('"' + it.item + '": Delivery Date changed ' + (oldDtsStr || '—') + ' → ' + (newDtsStr || '—') + ' (Qty ' + fmtQty(it.qty) + ')');
-              } else if (Math.abs(it.weight - old.weight) > 0.05) {
+                bullets.push('"' + it.item + '": Delivery Date changed ' + (oldDtsStr || '—') + ' → ' + (newDtsStr || '—') + ' (Qty ' + fmtQty(it.qty, grp) + ')');
+              } else if (wtOnlyLines.length || Math.abs(it.weight - old.weight) > 0.05) {
                 itemChanged = true;
                 otherChanges++;
                 bullets.push('"' + it.item + '": Weight ' + fmt1(old.weight) + '→' + fmt1(it.weight) + ' kg');
               }
-              if (itemChanged) state.hlItem[nc.customer + '::' + it.item] = 'updated';
-              return;
             }
-
-            lKeys.forEach(function (lk) {
-              var oRec = oBL[lk] || null;
-              var nRec = nBL[lk] || null;
-              var refRec = nRec || oRec;
-              var oQty = oRec ? oRec.qty : 0, nQty = nRec ? nRec.qty : 0;
-              var oWt = oRec ? oRec.weight : 0, nWt = nRec ? nRec.weight : 0;
-              var dq = nQty - oQty;
-              var dw = nWt - oWt;
-              var metaLbl = fmtLineMeta(refRec);
-
-              if (dq < -0.001) {
-                itemChanged = true;
-                var red = Math.abs(dq);
-                var m = matchS2Line(nc.customer, it.item, refRec, red, prevS2, nextS2, consumed);
-
-                // Condition 5: Item qty reduced and part qty is billed -> Part Qty of Item Billed
-                if (m.matchedQty >= red - 0.01) {
-                  partBilledQtyTotal += red; billedMtTotal += m.matchedMt;
-                  if (metaLbl) matchedMetaSet[metaLbl] = true;
-                  bullets.push('Part qty of item billed: "' + it.item + '" — Qty ' + fmtQty(oQty) + '→' + fmtQty(nQty) + ' (Billed ' + fmtQty(red) + ' in Sheet2' + (metaLbl ? (', ' + metaLbl + ' matched') : '') + ')');
-                } else if (m.matchedQty > 0.001) {
-                  var remUnb = red - m.matchedQty;
-                  partBilledQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt;
-                  qtyReducedTotal += remUnb;
-                  if (metaLbl) matchedMetaSet[metaLbl] = true;
-                  bullets.push('Part qty of item billed: "' + it.item + '" — Billed ' + fmtQty(m.matchedQty) + (metaLbl ? (' [' + metaLbl + ']') : '') + '; Item qty reduced by ' + fmtQty(remUnb) + ' (Qty ' + fmtQty(oQty) + '→' + fmtQty(nQty) + ')');
-                } else {
-                  // Condition 6: Item qty reduced and not billed -> Item Qty Reduced
-                  qtyReducedTotal += red;
-                  if (metaLbl) unmatchedMetaSet[metaLbl] = true;
-                  if (m.partialKeyHit) mismatchDetected = true;
-                  var note = m.partialKeyHit
-                    ? ('Sheet2 Doc/Item/Group/Desc/Date did not match' + (metaLbl ? (' [' + metaLbl + ']') : ''))
-                    : ('not billed in Sheet2' + (metaLbl ? (' [' + metaLbl + ']') : ''));
-                  bullets.push('Item qty reduced: "' + it.item + '" — Qty ' + fmtQty(oQty) + '→' + fmtQty(nQty) + ' (-' + fmtQty(red) + ', ' + note + ')');
-                }
-              } else if (dq > 0.001) {
-                // Condition 7: Item qty increased and not billed -> Item Qty Increased
-                itemChanged = true;
-                qtyIncreasedTotal += dq;
-                var revQty = checkS2LineReversal(nc.customer, it.item, refRec, prevS2, nextS2);
-                var revNote = revQty > 0.001 ? (' — Sheet2 reduced by ' + fmtQty(revQty) + (metaLbl ? (' [' + metaLbl + ']') : '')) : '';
-                bullets.push('Item qty increased: "' + it.item + '" — Qty ' + fmtQty(oQty) + '→' + fmtQty(nQty) + ' (+' + fmtQty(dq) + (metaLbl ? (', ' + metaLbl) : '') + ')' + revNote);
-              } else if (Math.abs(dw) > 0.05) {
-                itemChanged = true;
-                otherChanges++;
-                bullets.push('"' + it.item + '": Weight ' + fmt1(oWt) + '→' + fmt1(nWt) + ' kg' + (metaLbl ? (' [' + metaLbl + ']') : ''));
-              }
-            });
 
             if (itemChanged) state.hlItem[nc.customer + '::' + it.item] = 'updated';
           });
@@ -2537,27 +2621,30 @@
           // Condition 4: One of the items is removed in order -> Item Removed (or Item Billed if matched in Sheet2)
           pc.items.forEach(function (old) {
             if (!nIt[old.item]) {
+              var grp = old.group;
               var oBL = itemLineMap(old);
               Object.keys(oBL).sort().forEach(function (lk) {
                 var oRec = oBL[lk];
-                if (!oRec || oRec.qty <= 0.001) return;
+                if (!oRec || oRec.qty <= EPS) return;
                 var metaLbl = fmtLineMeta(oRec);
                 var m = matchS2Line(nc.customer, old.item, oRec, oRec.qty, prevS2, nextS2, consumed);
-                if (m.matchedQty >= oRec.qty - 0.01) {
+                if (m.matchedQty >= oRec.qty - EPS) {
                   fullItemBilledCount++; fullItemBilledQty += oRec.qty; billedMtTotal += m.matchedMt;
+                  if (isTataKosh(grp)) fullBilledTK = true;
                   if (metaLbl) matchedMetaSet[metaLbl] = true;
-                  bullets.push('Item billed: "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + ' matched in Sheet2' + (metaLbl ? (' [' + metaLbl + ']') : ''));
-                } else if (m.matchedQty > 0.001) {
+                  bullets.push('Item billed: "' + old.item + '" — Qty ' + fmtQty(oRec.qty, grp) + ' matched in Sheet2' + (metaLbl ? (' [' + metaLbl + ']') : ''));
+                } else if (m.matchedQty > EPS) {
                   var rem = oRec.qty - m.matchedQty;
                   partBilledQtyTotal += m.matchedQty; billedMtTotal += m.matchedMt;
+                  if (isTataKosh(grp)) partBilledTK = true;
                   removedItemCount++;
                   if (metaLbl) matchedMetaSet[metaLbl] = true;
-                  bullets.push('Part qty of item billed: "' + old.item + '" — Billed ' + fmtQty(m.matchedQty) + (metaLbl ? (' [' + metaLbl + ']') : '') + '; Item removed: Qty ' + fmtQty(rem));
+                  bullets.push('Part qty of item billed: "' + old.item + '" — Billed ' + fmtQty(m.matchedQty, grp) + (metaLbl ? (' [' + metaLbl + ']') : '') + '; Item removed: Qty ' + fmtQty(rem, grp));
                 } else {
                   removedItemCount++;
                   if (metaLbl) unmatchedMetaSet[metaLbl] = true;
                   if (m.partialKeyHit) mismatchDetected = true;
-                  bullets.push('Item removed: "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (metaLbl ? (' [' + metaLbl + ', not billed in Sheet2]') : ' (not billed in Sheet2)'));
+                  bullets.push('Item removed: "' + old.item + '" — Qty ' + fmtQty(oRec.qty, grp) + (metaLbl ? (' [' + metaLbl + ', not billed in Sheet2]') : ' (not billed in Sheet2)'));
                 }
               });
             }
@@ -2573,25 +2660,34 @@
               flags.push('New Item Added');
               summaryParts.push(newItemCount === 1 ? 'New item added' : ('New items added (' + newItemCount + ')'));
             }
-            if (partBilledQtyTotal > 0.001) {
+            if (existingAddedList.length > 0) {
+              flags.push('Existing Item Added');
+              if (existingAddedList.length === 1) {
+                var ea = existingAddedList[0];
+                summaryParts.push('Existing size "' + ea.item + '" added by +' + fmtQty(ea.qty, ea.group) + ' (Total Qty ' + fmtQty(ea.oldQty, ea.group) + '→' + fmtQty(ea.newQty, ea.group) + ')');
+              } else {
+                summaryParts.push('Existing items added (' + existingAddedList.length + '): Qty +' + fmtQty(existingAddedQtyTotal, existingAddedTK ? 'tata kosh' : ''));
+              }
+            }
+            if (partBilledQtyTotal > EPS) {
               flags.push('Part Qty Billed');
-              summaryParts.push('Part qty of item billed: Qty ' + fmtQty(partBilledQtyTotal) + (mMeta ? (' [' + mMeta + ']') : ''));
+              summaryParts.push('Part qty of item billed: Qty ' + fmtQty(partBilledQtyTotal, partBilledTK ? 'tata kosh' : '') + (mMeta ? (' [' + mMeta + ']') : ''));
             }
             if (fullItemBilledCount > 0) {
               flags.push('Item Billed');
-              summaryParts.push('Item billed: Qty ' + fmtQty(fullItemBilledQty) + (mMeta ? (' [' + mMeta + ']') : ''));
+              summaryParts.push('Item billed: Qty ' + fmtQty(fullItemBilledQty, fullBilledTK ? 'tata kosh' : '') + (mMeta ? (' [' + mMeta + ']') : ''));
             }
             if (removedItemCount > 0) {
               flags.push('Item Removed');
               summaryParts.push(removedItemCount === 1 ? 'Item removed' : ('Items removed (' + removedItemCount + ')'));
             }
-            if (qtyReducedTotal > 0.001) {
+            if (qtyReducedTotal > EPS) {
               flags.push('Item Qty Reduced');
-              summaryParts.push('Item qty reduced by ' + fmtQty(qtyReducedTotal) + (mismatchDetected ? (' (Sheet2 ref/item/date mismatch' + (uMeta ? (': ' + uMeta) : '') + ')') : (' (not billed' + (uMeta ? (' [' + uMeta + ']') : '') + ')')));
+              summaryParts.push('Item qty reduced by ' + fmtQty(qtyReducedTotal, qtyReducedTK ? 'tata kosh' : '') + (mismatchDetected ? (' (Sheet2 ref/item/date mismatch' + (uMeta ? (': ' + uMeta) : '') + ')') : (' (not billed' + (uMeta ? (' [' + uMeta + ']') : '') + ')')));
             }
-            if (qtyIncreasedTotal > 0.001) {
+            if (qtyIncreasedTotal > EPS) {
               flags.push('Item Qty Increased');
-              summaryParts.push('Item qty increased by ' + fmtQty(qtyIncreasedTotal));
+              summaryParts.push('Item qty increased by ' + fmtQty(qtyIncreasedTotal, qtyIncreasedTK ? 'tata kosh' : ''));
             }
             if (otherChanges > 0 && !flags.length) {
               flags.push('Order Updated');
@@ -2600,7 +2696,7 @@
 
             var badge = flags.length === 1 ? flags[0] : (flags.length === 2 ? (flags[0] + ' + ' + flags[1]) : (flags[0] + ' + ' + (flags.length - 1) + ' more'));
             var tone = 'warn';
-            if (removedItemCount === 0 && qtyReducedTotal <= 0.001 && otherChanges === 0) tone = 'ok';
+            if (removedItemCount === 0 && qtyReducedTotal <= EPS && otherChanges === 0) tone = 'ok';
             else if (flags.length === 1 && removedItemCount > 0) tone = 'err';
 
             out.push({
@@ -2614,29 +2710,34 @@
         prevS1.forEach(function (pc) {
           if (!nMap[pc.customer]) {
             var bullets = [], billedQty = 0, billedMt = 0, canceledQty = 0;
+            var billedTK = false, canceledTK = false;
             var matchedMetaSet = {}, unmatchedMetaSet = {}, mismatchDetected = false;
 
             pc.items.forEach(function (old) {
+              var grp = old.group;
               var oBL = itemLineMap(old);
               Object.keys(oBL).sort().forEach(function (lk) {
                 var oRec = oBL[lk];
-                if (!oRec || oRec.qty <= 0.001) return;
+                if (!oRec || oRec.qty <= EPS) return;
                 var metaLbl = fmtLineMeta(oRec);
                 var m = matchS2Line(pc.customer, old.item, oRec, oRec.qty, prevS2, nextS2, consumed);
-                if (m.matchedQty >= oRec.qty - 0.01) {
+                if (m.matchedQty >= oRec.qty - EPS) {
                   billedQty += oRec.qty; billedMt += m.matchedMt;
+                  if (isTataKosh(grp)) billedTK = true;
                   if (metaLbl) matchedMetaSet[metaLbl] = true;
-                  bullets.push('Billed "' + old.item + '" — Qty ' + fmtQty(oRec.qty) + (metaLbl ? (' [' + metaLbl + ' matched]') : ''));
-                } else if (m.matchedQty > 0.001) {
+                  bullets.push('Billed "' + old.item + '" — Qty ' + fmtQty(oRec.qty, grp) + (metaLbl ? (' [' + metaLbl + ' matched]') : ''));
+                } else if (m.matchedQty > EPS) {
                   var rem = oRec.qty - m.matchedQty;
                   billedQty += m.matchedQty; billedMt += m.matchedMt; canceledQty += rem;
+                  if (isTataKosh(grp)) { billedTK = true; canceledTK = true; }
                   if (metaLbl) matchedMetaSet[metaLbl] = true;
-                  bullets.push('Part qty of item billed: "' + old.item + '" — Billed ' + fmtQty(m.matchedQty) + (metaLbl ? (' [' + metaLbl + ']') : '') + '; Canceled Qty ' + fmtQty(rem));
+                  bullets.push('Part qty of item billed: "' + old.item + '" — Billed ' + fmtQty(m.matchedQty, grp) + (metaLbl ? (' [' + metaLbl + ']') : '') + '; Canceled Qty ' + fmtQty(rem, grp));
                 } else {
                   canceledQty += oRec.qty;
+                  if (isTataKosh(grp)) canceledTK = true;
                   if (metaLbl) unmatchedMetaSet[metaLbl] = true;
                   if (m.partialKeyHit) mismatchDetected = true;
-                  bullets.push('Order canceled — "' + old.item + '" (Qty ' + fmtQty(oRec.qty) + (metaLbl ? (', ' + metaLbl + ', not in Sheet2') : '') + ')');
+                  bullets.push('Order canceled — "' + old.item + '" (Qty ' + fmtQty(oRec.qty, grp) + (metaLbl ? (', ' + metaLbl + ', not in Sheet2') : '') + ')');
                 }
               });
             });
@@ -2644,14 +2745,14 @@
             var mMeta = Object.keys(matchedMetaSet).slice(0, 2).join('; ');
             var uMeta = Object.keys(unmatchedMetaSet).slice(0, 2).join('; ');
             var badge = 'Order Canceled', tone = 'err', summary = '';
-            if (billedQty > 0.001 && canceledQty <= 0.001) {
+            if (billedQty > EPS && canceledQty <= EPS) {
               badge = 'Order Billed'; tone = 'ok';
-              summary = 'Order fully billed in Sheet2 (Qty ' + fmtQty(billedQty) + (billedMt > 0.005 ? (', +' + fmt2(billedMt) + ' MT') : '') + (mMeta ? (', ' + mMeta + ' matched') : '') + ').';
-            } else if (billedQty > 0.001) {
+              summary = 'Order fully billed in Sheet2 (Qty ' + fmtQty(billedQty, billedTK ? 'tata kosh' : '') + (billedMt > 0.005 ? (', +' + fmt2(billedMt) + ' MT') : '') + (mMeta ? (', ' + mMeta + ' matched') : '') + ').';
+            } else if (billedQty > EPS) {
               badge = 'Part Billed + Order Canceled'; tone = 'warn';
-              summary = 'Part qty billed (' + fmtQty(billedQty) + (mMeta ? (' [' + mMeta + ']') : '') + ') in Sheet2; remaining Qty ' + fmtQty(canceledQty) + ' canceled.';
+              summary = 'Part qty billed (' + fmtQty(billedQty, billedTK ? 'tata kosh' : '') + (mMeta ? (' [' + mMeta + ']') : '') + ') in Sheet2; remaining Qty ' + fmtQty(canceledQty, canceledTK ? 'tata kosh' : '') + ' canceled.';
             } else {
-              summary = 'Order canceled (Qty ' + fmtQty(canceledQty) + ' removed from Sheet1' +
+              summary = 'Order canceled (Qty ' + fmtQty(canceledQty, canceledTK ? 'tata kosh' : '') + ' removed from Sheet1' +
                 (mismatchDetected ? (' — Sheet2 Doc/Item/Group/Desc/Date did not match' + (uMeta ? (' [' + uMeta + ']') : '') + ').')
                   : (' — not billed in Sheet2' + (uMeta ? (' [' + uMeta + ']') : '') + ').'));
             }
@@ -2663,7 +2764,6 @@
         });
         return out;
       }
-
       async function fireNativeNotifs(notifs) {
         try {
           var ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
@@ -2962,7 +3062,7 @@
               (it.item || '').toLowerCase() + ' ' +
               (it.group || '').toLowerCase() + ' ' +
               (it.inStock || '').toLowerCase() + ' ' +
-              fmtQty(it.qty) + ' ' + fmt1(it.weight);
+              fmtQty(it.qty, it.group) + ' ' + fmt1(it.weight);
             var ok = true;
             for (var w = 0; w < words.length; w++) {
               if (hay.indexOf(words[w]) === -1) { ok = false; break; }
@@ -3002,18 +3102,19 @@
           var repTag = c.slpName ? '<span class="tag tag-rep">' + esc(c.slpName) + '</span>' : '';
           var whTags = c.warehouses.map(function (w) { return '<span class="tag tag-wh">WH ' + esc(w) + '</span>'; }).join('');
           var chTag = hl ? '<span class="tag ' + (hl === 'new' ? 'tag-new' : 'tag-upd') + '">' + hl + '</span>' : '';
+          var cTK = custHasTataKosh(c) ? 'tata kosh' : '';
           var rows = c.items.map(function (it) {
             var ih = state.hlItem[c.customer + '::' + it.item] || '';
             return '<tr class="ord-item ' + (ih ? 'item-' + ih : '') + '">' +
               '<td class="ord-cell tl">' + esc(it.item) + '</td>' +
-              '<td class="ord-cell tc">' + fmtQty(it.qty) + '</td>' +
+              '<td class="ord-cell tc">' + fmtQty(it.qty, it.group) + '</td>' +
               '<td class="ord-cell tc">' + fmt1(it.weight) + '</td>' +
               '<td class="ord-cell tc">' + esc(it.inStock) + '</td></tr>';
           }).join('');
           var rem = c.comments ? '<tr class="ord-rem"><td colspan="4">Remarks: ' + esc(c.comments) + '</td></tr>' : '';
           return '<article class="cust-block ' + (hl ? 'hl-' + hl : '') + '"><div class="tbl-wrap"><table class="ord-tbl"><tbody>' +
             '<tr class="ord-hdr"><td class="ord-cell tl" style="width:56%;">' + esc(c.customer) + repTag + whTags + chTag + '</td>' +
-            '<td class="ord-cell tc" style="width:14%;">' + fmtQty(c.totalQty) + '</td>' +
+            '<td class="ord-cell tc" style="width:14%;">' + fmtQty(c.totalQty, cTK) + '</td>' +
             '<td class="ord-cell tc" style="width:15%;">' + fmt1(c.totalWeight) + '</td>' +
             '<td class="ord-cell tc" style="width:15%;">In Stock</td></tr>' + rows + rem +
             '</tbody></table></div></article>';
@@ -3167,11 +3268,12 @@
         if (!list.length) { showToast('No Orders', 'No customer orders to export.', 'warn'); return; }
         var rows = [], merges = [];
         list.forEach(function (c) {
+          var cIsTK = custHasTataKosh(c);
           rows.push({
             height: 22,
             cells: [
               { v: c.customer, s: 1 },
-              { v: c.totalQty, t: 'n', s: 2 },
+              { v: c.totalQty, t: 'n', s: cIsTK ? 18 : 2 },
               { v: c.totalWeight, t: 'n', s: 3 },
               { v: 'In Stock', s: 4 }
             ]
@@ -3181,7 +3283,7 @@
               height: 20,
               cells: [
                 { v: it.item, s: 5 },
-                { v: it.qty, t: 'n', s: 6 },
+                { v: it.qty, t: 'n', s: isTataKosh(it.group) ? 19 : 6 },
                 { v: it.weight, t: 'n', s: 7 },
                 { v: it.inStock || '', s: 8 }
               ]
@@ -3221,16 +3323,17 @@
         list.forEach(function (c) {
           doc.ensureSpace(46);
           var title = c.customer + (c.slpName ? ('  [' + c.slpName + ']') : '') + (c.warehouses.length ? ('  [WH ' + c.warehouses.join(', ') + ']') : '');
+          var cTK = custHasTataKosh(c) ? 'tata kosh' : '';
           doc.drawTableRow(colW, [
             { text: title, align: 'left', bold: true, fill: hdrFill, borderColor: blk },
-            { text: fmtQty(c.totalQty), align: 'center', bold: true, fill: hdrFill, borderColor: blk },
+            { text: fmtQty(c.totalQty, cTK), align: 'center', bold: true, fill: hdrFill, borderColor: blk },
             { text: fmt1(c.totalWeight), align: 'center', bold: true, fill: hdrFill, borderColor: blk },
             { text: 'In Stock', align: 'center', bold: true, fill: hdrFill, borderColor: blk }
           ], blk, 20);
           c.items.forEach(function (it) {
             doc.drawTableRow(colW, [
               { text: it.item, align: 'left', borderColor: blk },
-              { text: fmtQty(it.qty), align: 'center', borderColor: blk },
+              { text: fmtQty(it.qty, it.group), align: 'center', borderColor: blk },
               { text: fmt1(it.weight), align: 'center', borderColor: blk },
               { text: it.inStock || '', align: 'center', borderColor: blk }
             ], blk, 18);
@@ -3499,9 +3602,10 @@
         if (!list.length) { showToast('No Orders', 'No orders to copy.', 'warn'); return; }
         var lines = ['*SHEET INFO — CUSTOMER ORDERS (' + isoToDMY(todayISO()) + ')*', ''];
         list.forEach(function (c) {
-          lines.push('*' + c.customer + '* | Qty: ' + fmtQty(c.totalQty) + ' | Wt: ' + fmt1(c.totalWeight) + ' kg');
+          var cTK = custHasTataKosh(c) ? 'tata kosh' : '';
+          lines.push('*' + c.customer + '* | Qty: ' + fmtQty(c.totalQty, cTK) + ' | Wt: ' + fmt1(c.totalWeight) + ' kg');
           c.items.forEach(function (it) {
-            lines.push(' • ' + it.item + ': ' + fmtQty(it.qty) + ' (' + fmt1(it.weight) + ' kg) [' + (it.inStock || '—') + ']');
+            lines.push(' • ' + it.item + ': ' + fmtQty(it.qty, it.group) + ' (' + fmt1(it.weight) + ' kg) [' + (it.inStock || '—') + ']');
           });
           if (c.comments) lines.push(' Remarks: ' + c.comments);
           lines.push('');
