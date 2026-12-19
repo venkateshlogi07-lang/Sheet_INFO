@@ -282,27 +282,67 @@
     .pill-btn { padding: 4px 9px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-2); min-height: 28px; }
     .pill-btn.active { background: #fff; color: var(--accent-dark); box-shadow: var(--shadow-sm); }
 
-    /* Searchable Customer Combobox */
+    /* Multi-Select Filter Dropdowns */
+    .ms-wrap { position: relative; display: inline-block; }
+    .ms-btn {
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+      min-height: 32px; min-width: 132px; max-width: 210px; padding: 0 9px;
+      border-radius: var(--r-sm); border: 1px solid var(--border-strong);
+      background: var(--bg); font-size: 12px; font-weight: 600; color: var(--text);
+      white-space: nowrap; text-align: left;
+    }
+    .ms-btn:hover { border-color: var(--accent); }
+    .ms-btn.has-sel { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-dark); }
+    .ms-btn-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-dd {
+      position: absolute; top: calc(100% + 3px); left: 0;
+      min-width: 210px; max-width: 280px;
+      background: var(--bg); border: 1px solid var(--border-strong);
+      border-radius: var(--r-md); box-shadow: var(--shadow-lg);
+      max-height: 240px; overflow-y: auto; z-index: 60; display: none;
+    }
+    .ms-dd.open { display: block; }
+    .ms-opt {
+      padding: 7px 10px; font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 7px;
+      border-bottom: 1px solid var(--subtle); user-select: none; -webkit-user-select: none;
+    }
+    .ms-opt:hover { background: var(--surface); }
+    .ms-opt.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 700; }
+    .ms-opt-sec {
+      padding: 4px 10px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .ms-chk {
+      width: 14px; height: 14px; accent-color: var(--accent); flex-shrink: 0; pointer-events: none;
+    }
+
+    /* Searchable Multi-Select Customer Combobox */
     .combo-wrap { position: relative; min-width: 205px; max-width: 260px; }
     .combo-box {
       display: flex; align-items: center; background: var(--bg);
       border: 1.5px solid var(--accent); border-radius: var(--r-sm);
       padding: 0 7px; min-height: 32px;
     }
+    .combo-box.has-sel { background: var(--accent-bg); }
     .combo-inp { width: 100%; border: none; outline: none; font-size: 12px; font-weight: 600; background: transparent; padding: 0 5px; }
     .combo-dd {
-      position: absolute; top: calc(100% + 3px); left: 0; right: 0;
+      position: absolute; top: calc(100% + 3px); left: 0; right: 0; min-width: 240px;
       background: var(--bg); border: 1px solid var(--border-strong);
       border-radius: var(--r-md); box-shadow: var(--shadow-lg);
-      max-height: 210px; overflow-y: auto; z-index: 55; display: none;
+      max-height: 230px; overflow-y: auto; z-index: 60; display: none;
     }
     .combo-dd.open { display: block; }
     .combo-opt {
-      padding: 8px 10px; font-size: 12px; cursor: pointer;
+      padding: 7px 10px; font-size: 12px; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      border-bottom: 1px solid var(--subtle);
+      border-bottom: 1px solid var(--subtle); user-select: none; -webkit-user-select: none;
     }
-    .combo-opt:hover, .combo-opt.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 700; }
+    .combo-opt-l { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .combo-opt-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .combo-opt:hover { background: var(--surface); }
+    .combo-opt.active { background: var(--accent-bg); color: var(--accent-dark); font-weight: 700; }
 
     /* Quick Search Box */
     .qsearch-wrap { position: relative; min-width: 185px; max-width: 250px; flex: 1 1 185px; }
@@ -669,18 +709,30 @@
         <section id="viewOrders" style="display:none;">
           <div class="filter-bar no-print">
             <div class="f-grp">
-              <select id="whSelect" class="sel" title="Warehouse Code">
-                <option value="__ALL__">All Warehouses</option>
-              </select>
-              <select id="repSelect" class="sel" title="Sales Rep (SlpName)">
-                <option value="__ALL__">All Sales Reps</option>
-              </select>
-              <select id="grpSelect" class="sel" title="Item Group">
-                <option value="__ALL__">All Item Groups</option>
-              </select>
+              <div class="ms-wrap" id="whMulti">
+                <button id="whBtn" type="button" class="ms-btn" title="Warehouse Code (Multi-Select)">
+                  <span id="whBtnLbl" class="ms-btn-lbl">All Warehouses</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="whDropdown" class="ms-dd"></div>
+              </div>
+              <div class="ms-wrap" id="repMulti">
+                <button id="repBtn" type="button" class="ms-btn" title="Sales Rep (Multi-Select)">
+                  <span id="repBtnLbl" class="ms-btn-lbl">All Sales Reps</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="repDropdown" class="ms-dd"></div>
+              </div>
+              <div class="ms-wrap" id="grpMulti">
+                <button id="grpBtn" type="button" class="ms-btn" title="Item Group (Multi-Select)">
+                  <span id="grpBtnLbl" class="ms-btn-lbl">All Item Groups</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="grpDropdown" class="ms-dd"></div>
+              </div>
               <div class="combo-wrap" id="custCombo">
-                <div class="combo-box">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00adef" stroke-width="2.4">
+                <div id="custComboBox" class="combo-box">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00adef" stroke-width="2.4" style="flex-shrink:0;">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
@@ -703,6 +755,7 @@
             <div class="f-grp">
               <button id="btnOrdersWA" type="button" class="btn btn-sm">Copy WhatsApp</button>
               <button id="btnOrdersPdf" type="button" class="btn btn-pdf btn-sm">Export PDF</button>
+              <button id="btnOrdersXlsOld" type="button" class="btn btn-ok btn-sm">Export .xls</button>
               <button id="btnOrdersXls" type="button" class="btn btn-accent btn-sm">Export .xlsx</button>
             </div>
           </div>
@@ -716,6 +769,7 @@
           <div class="filter-bar no-print" style="max-width:920px;margin:0 auto 10px;">
             <span id="srDatePill" class="page-badge">As of --/--/--</span>
             <div class="f-grp">
+              <button id="btnSrXlsOld" type="button" class="btn btn-ok btn-sm">Export .xls</button>
               <button id="btnSrXls" type="button" class="btn btn-accent btn-sm">Export / Share .xlsx</button>
               <button id="btnSrPdf" type="button" class="btn btn-pdf btn-sm">Export PDF</button>
               <button id="btnSrPrint" type="button" class="btn btn-sm">Print</button>
@@ -754,22 +808,25 @@
                 <button id="btnOvMerged" type="button" class="pill-btn">Live + Saved History</button>
               </div>
               <span id="ovHistCount" class="page-badge" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok);">0 days saved</span>
-              <select id="ovPreset" class="sel">
-                <option value="all">All Dates</option>
-                <option value="today">Today</option>
-                <option value="7d">Last 7 Days</option>
-                <option value="30d">Last 30 Days</option>
-                <option value="month">This Month</option>
-              </select>
-              <select id="ovWh" class="sel">
-                <option value="__ALL__">All Warehouses</option>
-                <option value="91">91 — South TN</option>
-                <option value="102">102 — North TN</option>
-              </select>
+              <div class="ms-wrap" id="ovPresetMulti">
+                <button id="ovPresetBtn" type="button" class="ms-btn" title="Date Filter (Multi-Select)">
+                  <span id="ovPresetBtnLbl" class="ms-btn-lbl">All Dates</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="ovPresetDropdown" class="ms-dd"></div>
+              </div>
+              <div class="ms-wrap" id="ovWhMulti">
+                <button id="ovWhBtn" type="button" class="ms-btn" title="Warehouse Filter (Multi-Select)">
+                  <span id="ovWhBtnLbl" class="ms-btn-lbl">All Warehouses</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div id="ovWhDropdown" class="ms-dd"></div>
+              </div>
             </div>
             <div class="f-grp">
               <button id="btnOvCsv" type="button" class="btn btn-sm">Export .csv</button>
               <button id="btnOvPdf" type="button" class="btn btn-pdf btn-sm">Export PDF</button>
+              <button id="btnOvXlsOld" type="button" class="btn btn-ok btn-sm">Export .xls</button>
               <button id="btnOvXls" type="button" class="btn btn-accent btn-sm">Export .xlsx</button>
             </div>
           </div>
@@ -1057,10 +1114,10 @@
         warehouses: [],
         salesReps: [],
         itemGroups: [],
-        selWh: '__ALL__',
-        selRep: '__ALL__',
-        selGrp: '__ALL__',
-        selCust: '__ALL__',
+        selWh: [],
+        selRep: [],
+        selGrp: [],
+        selCust: [],
         quickQuery: '',
         salesReport: { rows: [], totals: { o91: 0, o102: 0, cVal: 0 }, maxDate: '' },
         overall: {
@@ -1068,10 +1125,8 @@
           savedMap: {},
           useMerged: false,
           hasOtherWh: false,
-          preset: 'all',
-          from: '',
-          to: '',
-          wh: '__ALL__',
+          presets: [],
+          wh: [],
           expanded: {}
         },
         autoSync: true,
@@ -1652,6 +1707,131 @@
         return buildZipStore(entries);
       }
 
+      // Zero-Dependency Excel 2003 SpreadsheetML (.xls) Multi-Sheet Builder
+      function parseA1Cell(ref) {
+        var m = String(ref || '').match(/^([A-Z]+)(\d+)$/i);
+        if (!m) return null;
+        var letters = m[1].toUpperCase(), col = 0;
+        for (var i = 0; i < letters.length; i++) col = col * 26 + (letters.charCodeAt(i) - 64);
+        return { r: parseInt(m[2], 10) - 1, c: col - 1 };
+      }
+
+      function buildXlsStylesXml() {
+        var bBlk = '<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/></Borders>';
+        var bCyn = '<Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#00ADEF"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#00ADEF"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#00ADEF"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#00ADEF"/></Borders>';
+        var fReg = '<Font ss:FontName="Calibri" ss:Size="11" ss:Color="#0F172A"/>';
+        var fBld = '<Font ss:FontName="Calibri" ss:Size="11" ss:Color="#0F172A" ss:Bold="1"/>';
+        var fGrn = '<Font ss:FontName="Calibri" ss:Size="11" ss:Color="#059669" ss:Bold="1"/>';
+        var fTit = '<Font ss:FontName="Calibri" ss:Size="13" ss:Color="#0F172A" ss:Bold="1"/>';
+        var bgHdr = '<Interior ss:Color="#F0F9FF" ss:Pattern="Solid"/>';
+        var bgSub = '<Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>';
+        var alL = '<Alignment ss:Horizontal="Left" ss:Vertical="Center" ss:WrapText="1"/>';
+        var alC = '<Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>';
+        return [
+          '<Styles>',
+          '  <Style ss:ID="Default" ss:Name="Normal">' + fReg + '<Alignment ss:Vertical="Center"/></Style>',
+          '  <Style ss:ID="s0">' + fReg + '<Alignment ss:Vertical="Center"/></Style>',
+          '  <Style ss:ID="s1">' + fBld + bgSub + bBlk + alL + '</Style>',
+          '  <Style ss:ID="s2">' + fBld + bgSub + bBlk + alC + '<NumberFormat ss:Format="#,##0.##"/></Style>',
+          '  <Style ss:ID="s3">' + fBld + bgSub + bBlk + alC + '<NumberFormat ss:Format="0.0"/></Style>',
+          '  <Style ss:ID="s4">' + fBld + bgSub + bBlk + alC + '</Style>',
+          '  <Style ss:ID="s5">' + fReg + bBlk + alL + '</Style>',
+          '  <Style ss:ID="s6">' + fReg + bBlk + alC + '<NumberFormat ss:Format="#,##0.##"/></Style>',
+          '  <Style ss:ID="s7">' + fReg + bBlk + alC + '<NumberFormat ss:Format="0.0"/></Style>',
+          '  <Style ss:ID="s8">' + fReg + bBlk + alC + '</Style>',
+          '  <Style ss:ID="s9">' + fReg + alL + '</Style>',
+          '  <Style ss:ID="s10">' + fBld + bgHdr + bCyn + alC + '</Style>',
+          '  <Style ss:ID="s11">' + fReg + bCyn + alL + '</Style>',
+          '  <Style ss:ID="s12">' + fReg + bCyn + alC + '</Style>',
+          '  <Style ss:ID="s13">' + fReg + bCyn + alC + '<NumberFormat ss:Format="0.00"/></Style>',
+          '  <Style ss:ID="s14">' + fBld + bgSub + bCyn + alC + '</Style>',
+          '  <Style ss:ID="s15">' + fBld + bgSub + bCyn + alC + '<NumberFormat ss:Format="0.00"/></Style>',
+          '  <Style ss:ID="s16">' + fTit + alL + '</Style>',
+          '  <Style ss:ID="s17">' + fGrn + bCyn + alC + '<NumberFormat ss:Format="0.00"/></Style>',
+          '  <Style ss:ID="s18">' + fBld + bgSub + bBlk + alC + '<NumberFormat ss:Format="0.000"/></Style>',
+          '  <Style ss:ID="s19">' + fReg + bBlk + alC + '<NumberFormat ss:Format="0.000"/></Style>',
+          '</Styles>'
+        ].join('\n');
+      }
+
+      function createXlsBytes(sheets) {
+        var parts = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<?mso-application progid="Excel.Sheet"?>',
+          '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"',
+          ' xmlns:o="urn:schemas-microsoft-com:office:office"',
+          ' xmlns:x="urn:schemas-microsoft-com:office:excel"',
+          ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',
+          buildXlsStylesXml()
+        ];
+
+        for (var si = 0; si < sheets.length; si++) {
+          var sh = sheets[si];
+          var sName = sanitizeSheetName(sh.name);
+          var mergeStarts = {}, mergeCovered = {};
+          var merges = sh.merges || [];
+          for (var mi = 0; mi < merges.length; mi++) {
+            var segs = String(merges[mi]).split(':');
+            if (segs.length !== 2) continue;
+            var a = parseA1Cell(segs[0]), b = parseA1Cell(segs[1]);
+            if (!a || !b) continue;
+            mergeStarts[a.r + ',' + a.c] = { across: Math.max(0, b.c - a.c), down: Math.max(0, b.r - a.r) };
+            for (var rr = a.r; rr <= b.r; rr++) {
+              for (var cc = a.c; cc <= b.c; cc++) {
+                if (rr !== a.r || cc !== a.c) mergeCovered[rr + ',' + cc] = true;
+              }
+            }
+          }
+
+          parts.push('<Worksheet ss:Name="' + escXml(sName) + '"><Table>');
+          if (sh.colWidths && sh.colWidths.length) {
+            for (var wi = 0; wi < sh.colWidths.length; wi++) {
+              parts.push('  <Column ss:AutoFitWidth="0" ss:Width="' + (sh.colWidths[wi] * 5.8).toFixed(1) + '"/>');
+            }
+          }
+          var rows = sh.rows || [];
+          for (var r = 0; r < rows.length; r++) {
+            var rowObj = rows[r];
+            var htAttr = rowObj.height ? (' ss:Height="' + rowObj.height + '"') : '';
+            var cells = rowObj.cells || [];
+            if (!cells.length) {
+              parts.push('  <Row' + htAttr + '/>');
+              continue;
+            }
+            parts.push('  <Row' + htAttr + '>');
+            var expectCol = 0;
+            for (var c = 0; c < cells.length; c++) {
+              var key = r + ',' + c;
+              if (mergeCovered[key]) continue;
+              var cell = cells[c];
+              if (!cell) continue;
+              var attrs = [];
+              if (c !== expectCol) attrs.push('ss:Index="' + (c + 1) + '"');
+              if (cell.s !== undefined) attrs.push('ss:StyleID="s' + cell.s + '"');
+              var mg = mergeStarts[key];
+              if (mg) {
+                if (mg.across > 0) attrs.push('ss:MergeAcross="' + mg.across + '"');
+                if (mg.down > 0) attrs.push('ss:MergeDown="' + mg.down + '"');
+              }
+              expectCol = c + 1 + (mg ? mg.across : 0);
+              var attrStr = attrs.length ? (' ' + attrs.join(' ')) : '';
+              if (cell.t === 'n' && typeof cell.v === 'number' && !isNaN(cell.v)) {
+                parts.push('    <Cell' + attrStr + '><Data ss:Type="Number">' + cell.v + '</Data></Cell>');
+              } else {
+                var txt = (cell.v === null || cell.v === undefined) ? '' : String(cell.v);
+                parts.push('    <Cell' + attrStr + '><Data ss:Type="String">' + escXml(txt) + '</Data></Cell>');
+              }
+            }
+            parts.push('  </Row>');
+          }
+          parts.push('</Table>');
+          parts.push('<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Landscape"/></PageSetup></WorksheetOptions>');
+          parts.push('</Worksheet>');
+        }
+        parts.push('</Workbook>');
+        return strToUtf8Bytes(parts.join('\n'));
+      }
+
       // Landscape A4 PDF 1.4 Builder
       function pdfSafeText(str) {
         var s = String(str == null ? '' : str);
@@ -2042,11 +2222,31 @@
         return s;
       }
 
+      function toFilterSet(f, toLow) {
+        if (!f || f === '__ALL__') return null;
+        if (Array.isArray(f)) {
+          if (!f.length) return null;
+          var s = {};
+          for (var i = 0; i < f.length; i++) {
+            var v = String(f[i] || '').trim();
+            if (v) s[toLow ? v.toLowerCase() : v] = true;
+          }
+          return Object.keys(s).length ? s : null;
+        }
+        var sv = String(f).trim();
+        if (!sv) return null;
+        var out = {};
+        out[toLow ? sv.toLowerCase() : sv] = true;
+        return out;
+      }
+
       function aggregateOrders(s1, whF, repF, grpF) {
         var c = colsS1(s1.headers);
         var map = {};
         var orderKeys = [];
-        var grpLow = (grpF && grpF !== '__ALL__') ? String(grpF).trim().toLowerCase() : '';
+        var whSet = toFilterSet(whF, false);
+        var repSet = toFilterSet(repF, false);
+        var grpSet = toFilterSet(grpF, true);
         for (var i = 0; i < s1.rows.length; i++) {
           var r = s1.rows[i];
           var cust = c.customer >= 0 ? String(r[c.customer] || '').trim() : '';
@@ -2054,9 +2254,9 @@
           var wh = c.wh >= 0 ? String(r[c.wh] || '').trim() : '';
           var slp = c.slp >= 0 ? String(r[c.slp] || '').trim() : '';
           if (!cust || !isValidProd(grp)) continue;
-          if (whF !== '__ALL__' && wh !== whF) continue;
-          if (repF !== '__ALL__' && slp !== repF) continue;
-          if (grpLow && grp.toLowerCase() !== grpLow) continue;
+          if (whSet && !whSet[wh]) continue;
+          if (repSet && !repSet[slp]) continue;
+          if (grpSet && !grpSet[grp.toLowerCase()]) continue;
 
           var qty = c.qty >= 0 ? parseNum(r[c.qty]) : 0;
           var wt = c.weight >= 0 ? parseNum(r[c.weight]) : 0;
@@ -3005,15 +3205,78 @@
         el.hdrPageBadge.textContent = !hasData ? 'Setup' : (state.activeView === 'orders' ? 'Customer Orders' : (state.activeView === 'report' ? 'Sales Report' : 'Overall Report'));
       }
 
+      function toggleMultiVal(arr, val) {
+        if (val === '__ALL__') return [];
+        var idx = arr.indexOf(val);
+        if (idx === -1) arr.push(val);
+        else arr.splice(idx, 1);
+        return arr;
+      }
+
+      function formatMultiBtnLabel(selArr, allLabel, pluralNoun, labelFn) {
+        if (!selArr || !selArr.length) return allLabel;
+        if (selArr.length === 1) return labelFn ? labelFn(selArr[0]) : selArr[0];
+        return selArr.length + ' ' + pluralNoun;
+      }
+
+      function renderMultiDropdown(ddEl, btnEl, lblEl, options, selArr, allLabel, pluralNoun, labelFn) {
+        var isAll = !selArr.length;
+        lblEl.textContent = formatMultiBtnLabel(selArr, allLabel, pluralNoun, labelFn);
+        btnEl.classList.toggle('has-sel', !isAll);
+        btnEl.title = isAll ? (allLabel + ' (Multi-Select)') : selArr.map(function (v) { return labelFn ? labelFn(v) : v; }).join(', ');
+        var html = '<div class="ms-opt ' + (isAll ? 'active' : '') + '" data-v="__ALL__">' +
+          '<input type="checkbox" class="ms-chk" ' + (isAll ? 'checked' : '') + ' tabindex="-1" />' +
+          '<span>' + esc(allLabel) + '</span></div>';
+        options.forEach(function (opt) {
+          if (opt.section) {
+            html += '<div class="ms-opt-sec">' + esc(opt.section) + '</div>';
+            return;
+          }
+          var val = opt.v, lbl = opt.l;
+          var checked = selArr.indexOf(val) !== -1;
+          html += '<div class="ms-opt ' + (checked ? 'active' : '') + '" data-v="' + esc(val) + '">' +
+            '<input type="checkbox" class="ms-chk" ' + (checked ? 'checked' : '') + ' tabindex="-1" />' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(lbl) + '</span></div>';
+        });
+        ddEl.innerHTML = html;
+      }
+
+      function updateCustSearchDisplay() {
+        var n = state.selCust.length;
+        if (n === 0) el.custSearch.value = 'All Customers (Select All)';
+        else if (n === 1) el.custSearch.value = state.selCust[0];
+        else el.custSearch.value = n + ' Customers Selected';
+        el.custComboBox.classList.toggle('has-sel', n > 0);
+        el.custSearch.title = n ? state.selCust.join(', ') : 'All Customers (Multi-Select)';
+      }
+
       function populateOrderFilters() {
-        el.whSelect.innerHTML = '<option value="__ALL__">All Warehouses</option>' +
-          state.warehouses.map(function (w) { return '<option value="' + esc(w) + '"' + (w === state.selWh ? ' selected' : '') + '>' + esc(whLabel(w)) + '</option>'; }).join('');
-        el.repSelect.innerHTML = '<option value="__ALL__">All Sales Reps</option>' +
-          state.salesReps.map(function (r) { return '<option value="' + esc(r) + '"' + (r === state.selRep ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('');
+        state.selWh = state.selWh.filter(function (w) { return state.warehouses.indexOf(w) !== -1; });
+        state.selRep = state.selRep.filter(function (r) { return state.salesReps.indexOf(r) !== -1; });
         var grpList = state.itemGroups.length ? state.itemGroups : FIXED_PRODUCTS;
-        if (state.selGrp !== '__ALL__' && grpList.indexOf(state.selGrp) === -1) state.selGrp = '__ALL__';
-        el.grpSelect.innerHTML = '<option value="__ALL__">All Item Groups</option>' +
-          grpList.map(function (g) { return '<option value="' + esc(g) + '"' + (g === state.selGrp ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
+        state.selGrp = state.selGrp.filter(function (g) { return grpList.indexOf(g) !== -1; });
+
+        renderMultiDropdown(
+          el.whDropdown, el.whBtn, el.whBtnLbl,
+          state.warehouses.map(function (w) { return { v: w, l: whLabel(w) }; }),
+          state.selWh, 'All Warehouses', 'Warehouses', whLabel
+        );
+        renderMultiDropdown(
+          el.repDropdown, el.repBtn, el.repBtnLbl,
+          state.salesReps.map(function (r) { return { v: r, l: r }; }),
+          state.selRep, 'All Sales Reps', 'Sales Reps'
+        );
+        renderMultiDropdown(
+          el.grpDropdown, el.grpBtn, el.grpBtnLbl,
+          grpList.map(function (g) { return { v: g, l: g }; }),
+          state.selGrp, 'All Item Groups', 'Item Groups'
+        );
+
+        var baseCusts = getOrdersForFilters(state.selWh, state.selRep, state.selGrp);
+        var validCustMap = {};
+        baseCusts.forEach(function (c) { validCustMap[c.customer] = true; });
+        state.selCust = state.selCust.filter(function (cn) { return !!validCustMap[cn]; });
+        updateCustSearchDisplay();
         renderCustDropdown('');
       }
 
@@ -3021,11 +3284,13 @@
         if (state.rawS1 && state.rawS1.headers && state.rawS1.headers.length) {
           return aggregateOrders(state.rawS1, whF, repF, grpF);
         }
-        var grpLow = (grpF && grpF !== '__ALL__') ? String(grpF).trim().toLowerCase() : '';
+        var whSet = toFilterSet(whF, false);
+        var repSet = toFilterSet(repF, false);
+        var grpSet = toFilterSet(grpF, true);
         return (state.allCustomers || []).filter(function (c) {
-          if (whF !== '__ALL__' && (c.warehouses || []).indexOf(whF) === -1) return false;
-          if (repF !== '__ALL__' && (c.slpName || '') !== repF) return false;
-          if (grpLow && (c.groups || []).indexOf(grpLow) === -1) return false;
+          if (whSet && !(c.warehouses || []).some(function (w) { return !!whSet[w]; })) return false;
+          if (repSet && !repSet[c.slpName || '']) return false;
+          if (grpSet && !(c.groups || []).some(function (g) { return !!grpSet[g]; })) return false;
           return true;
         });
       }
@@ -3033,10 +3298,16 @@
       function renderCustDropdown(q) {
         var base = getOrdersForFilters(state.selWh, state.selRep, state.selGrp);
         var ql = String(q || '').trim().toLowerCase();
-        var html = '<div class="combo-opt ' + (state.selCust === '__ALL__' ? 'active' : '') + '" data-v="__ALL__"><span>All Customers (Select All)</span><span>' + base.length + '</span></div>';
+        var isAll = state.selCust.length === 0;
+        var html = '<div class="combo-opt ' + (isAll ? 'active' : '') + '" data-v="__ALL__">' +
+          '<span class="combo-opt-l"><input type="checkbox" class="ms-chk" ' + (isAll ? 'checked' : '') + ' tabindex="-1" /><span class="combo-opt-t">All Customers (Select All)</span></span>' +
+          '<span>' + base.length + '</span></div>';
         base.forEach(function (c) {
           if (ql && c.customer.toLowerCase().indexOf(ql) === -1 && c.slpName.toLowerCase().indexOf(ql) === -1) return;
-          html += '<div class="combo-opt ' + (state.selCust === c.customer ? 'active' : '') + '" data-v="' + esc(c.customer) + '"><span>' + esc(c.customer) + '</span><span style="color:var(--muted);font-size:11px;">' + esc(c.slpName) + '</span></div>';
+          var checked = state.selCust.indexOf(c.customer) !== -1;
+          html += '<div class="combo-opt ' + (checked ? 'active' : '') + '" data-v="' + esc(c.customer) + '">' +
+            '<span class="combo-opt-l"><input type="checkbox" class="ms-chk" ' + (checked ? 'checked' : '') + ' tabindex="-1" /><span class="combo-opt-t">' + esc(c.customer) + '</span></span>' +
+            '<span style="color:var(--muted);font-size:11px;flex-shrink:0;">' + esc(c.slpName) + '</span></div>';
         });
         el.custDropdown.innerHTML = html;
       }
@@ -3092,7 +3363,10 @@
 
       function renderOrders() {
         var list = getOrdersForFilters(state.selWh, state.selRep, state.selGrp);
-        if (state.selCust !== '__ALL__') list = list.filter(function (c) { return c.customer === state.selCust; });
+        if (state.selCust.length) {
+          var cSet = toFilterSet(state.selCust, false);
+          list = list.filter(function (c) { return !!cSet[c.customer]; });
+        }
         if (state.quickQuery) list = applyQuickSearch(list, state.quickQuery);
         state.filteredCustomers = list;
         el.ordersEmpty.style.display = list.length ? 'none' : 'block';
@@ -3133,10 +3407,47 @@
       }
 
       function sumB(b, wh) {
-        var p91 = wh === '102' ? 0 : b.p91, p102 = wh === '91' ? 0 : b.p102, pOth = wh === '__ALL__' ? b.pOth : 0;
-        var b91 = wh === '102' ? 0 : b.b91, b102 = wh === '91' ? 0 : b.b102, bOth = wh === '__ALL__' ? b.bOth : 0;
-        var s91 = wh === '102' ? 0 : b.s91, s102 = wh === '91' ? 0 : b.s102, sOth = wh === '__ALL__' ? b.sOth : 0;
+        var isAll = !wh || wh === '__ALL__' || (Array.isArray(wh) && !wh.length);
+        var has91 = isAll || (Array.isArray(wh) ? wh.indexOf('91') !== -1 : wh === '91');
+        var has102 = isAll || (Array.isArray(wh) ? wh.indexOf('102') !== -1 : wh === '102');
+        var hasOth = isAll || (Array.isArray(wh) ? wh.indexOf('__OTHER__') !== -1 : wh === '__OTHER__');
+        var p91 = has91 ? b.p91 : 0, p102 = has102 ? b.p102 : 0, pOth = hasOth ? b.pOth : 0;
+        var b91 = has91 ? b.b91 : 0, b102 = has102 ? b.b102 : 0, bOth = hasOth ? b.bOth : 0;
+        var s91 = has91 ? b.s91 : 0, s102 = has102 ? b.s102 : 0, sOth = hasOth ? b.sOth : 0;
         return { log91: p91 + b91, log102: p102 + b102, logOth: pOth + bOth, logTot: p91 + b91 + p102 + b102 + pOth + bOth, s91: s91, s102: s102, sOth: sOth, soldTot: s91 + s102 + sOth };
+      }
+
+      function ovPresetLabel(v) {
+        if (v === 'today') return 'Today';
+        if (v === '7d') return 'Last 7 Days';
+        if (v === '30d') return 'Last 30 Days';
+        if (v === 'month') return 'This Month';
+        return isoToDMY(v);
+      }
+
+      function ovWhLabel(v) {
+        if (v === '__OTHER__') return 'Other';
+        return whLabel(v);
+      }
+
+      function dateMatchesOvToken(iso, token) {
+        var now = new Date(), to = todayISO();
+        if (token === 'today') return iso === to;
+        if (token === '7d') {
+          var d7 = new Date(now.getTime() - 6 * 86400000);
+          var f7 = d7.getFullYear() + '-' + pad2(d7.getMonth() + 1) + '-' + pad2(d7.getDate());
+          return iso >= f7 && iso <= to;
+        }
+        if (token === '30d') {
+          var d30 = new Date(now.getTime() - 29 * 86400000);
+          var f30 = d30.getFullYear() + '-' + pad2(d30.getMonth() + 1) + '-' + pad2(d30.getDate());
+          return iso >= f30 && iso <= to;
+        }
+        if (token === 'month') {
+          var fm = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-01';
+          return iso >= fm && iso <= to;
+        }
+        return iso === token;
       }
 
       function getOvMap() {
@@ -3149,15 +3460,51 @@
 
       function getOvDates(map) {
         var ds = Object.keys(map).sort().reverse();
-        if (state.overall.from) ds = ds.filter(function (d) { return d >= state.overall.from; });
-        if (state.overall.to) ds = ds.filter(function (d) { return d <= state.overall.to; });
-        return ds;
+        var sel = state.overall.presets || [];
+        if (!sel.length) return ds;
+        return ds.filter(function (d) {
+          for (var i = 0; i < sel.length; i++) {
+            if (dateMatchesOvToken(d, sel[i])) return true;
+          }
+          return false;
+        });
+      }
+
+      function renderOverallFilters() {
+        var map = getOvMap();
+        var allDates = Object.keys(map).sort().reverse();
+        var dateOpts = [
+          { section: 'Date Ranges' },
+          { v: 'today', l: 'Today' },
+          { v: '7d', l: 'Last 7 Days' },
+          { v: '30d', l: 'Last 30 Days' },
+          { v: 'month', l: 'This Month' }
+        ];
+        if (allDates.length) {
+          dateOpts.push({ section: 'Specific Dates' });
+          allDates.forEach(function (iso) { dateOpts.push({ v: iso, l: isoToDMY(iso) }); });
+        }
+        renderMultiDropdown(
+          el.ovPresetDropdown, el.ovPresetBtn, el.ovPresetBtnLbl,
+          dateOpts, state.overall.presets, 'All Dates', 'Date Filters', ovPresetLabel
+        );
+
+        var whOpts = [
+          { v: '91', l: '91 — South TN' },
+          { v: '102', l: '102 — North TN' }
+        ];
+        if (state.overall.hasOtherWh) whOpts.push({ v: '__OTHER__', l: 'Other Warehouses' });
+        renderMultiDropdown(
+          el.ovWhDropdown, el.ovWhBtn, el.ovWhBtnLbl,
+          whOpts, state.overall.wh, 'All Warehouses', 'Warehouses', ovWhLabel
+        );
       }
 
       function renderOverall() {
         el.ovHistCount.textContent = Object.keys(state.overall.savedMap).length + ' days saved';
+        renderOverallFilters();
         var map = getOvMap(), dates = getOvDates(map), wh = state.overall.wh;
-        var oth = state.overall.hasOtherWh && wh === '__ALL__';
+        var oth = state.overall.hasOtherWh && (!wh.length || wh.indexOf('__OTHER__') !== -1);
         var sp = oth ? 4 : 3;
 
         el.ovDailyHead.innerHTML = '<tr><th rowspan="2">Date</th><th colspan="' + sp + '">Order Logged (MT)</th><th colspan="' + sp + '">Order Sold (MT)</th><th rowspan="2">Matrix</th></tr>' +
@@ -3263,9 +3610,9 @@
       // =======================================================================
       // 9. EXPORTERS (.XLSX, .PDF, .CSV, WHATSAPP)
       // =======================================================================
-      function exportOrdersXlsx() {
+      function buildOrdersSheets() {
         var list = state.filteredCustomers;
-        if (!list.length) { showToast('No Orders', 'No customer orders to export.', 'warn'); return; }
+        if (!list.length) { showToast('No Orders', 'No customer orders to export.', 'warn'); return null; }
         var rows = [], merges = [];
         list.forEach(function (c) {
           var cIsTK = custHasTataKosh(c);
@@ -3304,17 +3651,28 @@
           }
           rows.push({ height: 12, cells: [] });
         });
-        var bytes = createXlsxBytes([{ name: 'Sheet2', colWidths: [48, 14, 18, 16], rows: rows, merges: merges }]);
-        exportBinaryFile('SheetInfo_Customer_Orders_' + todayISO() + '.xlsx', bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        return [{ name: 'Sheet2', colWidths: [48, 14, 18, 16], rows: rows, merges: merges }];
+      }
+
+      function exportOrdersXlsx() {
+        var sheets = buildOrdersSheets();
+        if (!sheets) return;
+        exportBinaryFile('SheetInfo_Customer_Orders_' + todayISO() + '.xlsx', createXlsxBytes(sheets), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }
+
+      function exportOrdersXls() {
+        var sheets = buildOrdersSheets();
+        if (!sheets) return;
+        exportBinaryFile('SheetInfo_Customer_Orders_' + todayISO() + '.xls', createXlsBytes(sheets), 'application/vnd.ms-excel');
       }
 
       function exportOrdersPdf() {
         var list = state.filteredCustomers;
         if (!list.length) { showToast('No Orders', 'No customer orders to export.', 'warn'); return; }
-        var sub = 'Warehouse: ' + (state.selWh === '__ALL__' ? 'All' : whLabel(state.selWh)) +
-          '  |  Sales Rep: ' + (state.selRep === '__ALL__' ? 'All' : state.selRep) +
-          '  |  Item Group: ' + (state.selGrp === '__ALL__' ? 'All' : state.selGrp) +
-          '  |  Customer: ' + (state.selCust === '__ALL__' ? 'All' : state.selCust) +
+        var sub = 'Warehouse: ' + (state.selWh.length ? state.selWh.map(whLabel).join(', ') : 'All') +
+          '  |  Sales Rep: ' + (state.selRep.length ? state.selRep.join(', ') : 'All') +
+          '  |  Item Group: ' + (state.selGrp.length ? state.selGrp.join(', ') : 'All') +
+          '  |  Customer: ' + (state.selCust.length ? state.selCust.join(', ') : 'All') +
           (state.quickQuery ? ('  |  Search: "' + state.quickQuery + '"') : '');
         var doc = new PdfDoc('Customer Orders Report', sub);
         var colW = [doc.contentW * 0.56, doc.contentW * 0.14, doc.contentW * 0.15, doc.contentW * 0.15];
@@ -3348,9 +3706,9 @@
         exportBinaryFile('SheetInfo_Customer_Orders_' + todayISO() + '.pdf', doc.toBytes(), 'application/pdf');
       }
 
-      function exportSalesXlsx() {
+      function buildSalesSheets() {
         var sr = state.salesReport;
-        if (!sr || !sr.rows.length) { showToast('No Data', 'No Sales Report data available.', 'warn'); return; }
+        if (!sr || !sr.rows.length) { showToast('No Data', 'No Sales Report data available.', 'warn'); return null; }
         var dStr = isoToDMY(todayISO());
         var rows = [
           { height: 24, cells: [{ v: 'Product Name', s: 10 }, { v: 'Pending Order', s: 10 }, { v: '', s: 10 }, { v: 'Total Sales as of ' + dStr, s: 10 }] },
@@ -3376,8 +3734,19 @@
             { v: sr.totals.cVal, t: 'n', s: 15 }
           ]
         });
-        var bytes = createXlsxBytes([{ name: 'Sheet3', colWidths: [30, 18, 18, 28], rows: rows, merges: ['B1:C1', 'A1:A2', 'D1:D2'] }]);
-        exportBinaryFile('SheetInfo_Sales_Report_' + todayISO() + '.xlsx', bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        return [{ name: 'Sheet3', colWidths: [30, 18, 18, 28], rows: rows, merges: ['B1:C1', 'A1:A2', 'D1:D2'] }];
+      }
+
+      function exportSalesXlsx() {
+        var sheets = buildSalesSheets();
+        if (!sheets) return;
+        exportBinaryFile('SheetInfo_Sales_Report_' + todayISO() + '.xlsx', createXlsxBytes(sheets), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }
+
+      function exportSalesXls() {
+        var sheets = buildSalesSheets();
+        if (!sheets) return;
+        exportBinaryFile('SheetInfo_Sales_Report_' + todayISO() + '.xls', createXlsBytes(sheets), 'application/vnd.ms-excel');
       }
 
       function exportSalesPdf() {
@@ -3419,7 +3788,7 @@
 
       function buildOverallExportData() {
         var map = getOvMap(), dates = getOvDates(map), wh = state.overall.wh;
-        var oth = state.overall.hasOtherWh && wh === '__ALL__';
+        var oth = state.overall.hasOtherWh && (!wh.length || wh.indexOf('__OTHER__') !== -1);
         var dayRows = [], gt = { log91: 0, log102: 0, logOth: 0, logTot: 0, s91: 0, s102: 0, sOth: 0, soldTot: 0 };
         dates.forEach(function (d) {
           var v = sumB(map[d], wh);
@@ -3438,9 +3807,9 @@
         return { dayRows: dayRows, grpRows: grpRows, gt: gt, oth: oth, wh: wh };
       }
 
-      function exportOverallXlsx() {
+      function buildOverallSheets() {
         var ov = buildOverallExportData();
-        if (!ov.dayRows.length) { showToast('No Records', 'No Overall Report data to export.', 'warn'); return; }
+        if (!ov.dayRows.length) { showToast('No Records', 'No Overall Report data to export.', 'warn'); return null; }
         var oth = ov.oth;
         var hdr1 = ['Date', 'Logged South TN (91)', 'Logged North TN (102)'].concat(oth ? ['Logged Other'] : []).concat(['Total Logged (MT)', 'Sold South TN (91)', 'Sold North TN (102)']).concat(oth ? ['Sold Other'] : []).concat(['Total Sold (MT)']);
         var lastCol = colToLetter(hdr1.length - 1);
@@ -3499,20 +3868,33 @@
 
         var w1 = [15, 20, 20].concat(oth ? [15] : []).concat([18, 20, 20]).concat(oth ? [15] : []).concat([18]);
         var w2 = [28, 20, 20].concat(oth ? [15] : []).concat([18, 20, 20]).concat(oth ? [15] : []).concat([18]);
-        var bytes = createXlsxBytes([
+        return [
           { name: 'Daily Order Log', colWidths: w1, rows: s1Rows, merges: ['A1:' + lastCol + '1'] },
           { name: 'Item Groups Matrix', colWidths: w2, rows: s2Rows, merges: ['A1:' + lastCol + '1'] },
           { name: 'Daily Group Detail', colWidths: [14, 28, 14, 14, 15, 14, 14, 15], rows: s3Rows }
-        ]);
-        exportBinaryFile('SheetInfo_Overall_Report_' + todayISO() + '.xlsx', bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        ];
+      }
+
+      function exportOverallXlsx() {
+        var sheets = buildOverallSheets();
+        if (!sheets) return;
+        exportBinaryFile('SheetInfo_Overall_Report_' + todayISO() + '.xlsx', createXlsxBytes(sheets), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }
+
+      function exportOverallXls() {
+        var sheets = buildOverallSheets();
+        if (!sheets) return;
+        exportBinaryFile('SheetInfo_Overall_Report_' + todayISO() + '.xls', createXlsBytes(sheets), 'application/vnd.ms-excel');
       }
 
       function exportOverallPdf() {
         var ov = buildOverallExportData();
         if (!ov.dayRows.length) { showToast('No Records', 'No Overall Report data to export.', 'warn'); return; }
+        var rangeLbl = state.overall.presets.length ? state.overall.presets.map(ovPresetLabel).join(', ') : 'ALL';
+        var whLbl = ov.wh.length ? ov.wh.map(ovWhLabel).join(', ') : 'All';
         var sub = 'Source: ' + (state.overall.useMerged ? 'Live + Saved History' : 'Live Sheet') +
-          '  |  Range: ' + state.overall.preset.toUpperCase() +
-          '  |  Warehouse: ' + (ov.wh === '__ALL__' ? 'All' : whLabel(ov.wh));
+          '  |  Range: ' + rangeLbl +
+          '  |  Warehouse: ' + whLbl;
         var doc = new PdfDoc('Overall Report (MT)', sub);
         var cyan = [0.0, 0.678, 0.937], hdrFill = [0.941, 0.976, 1.0], totFill = [0.973, 0.980, 0.988], okCol = [0.020, 0.588, 0.412];
         var colW1 = [doc.contentW * 0.14, doc.contentW * 0.14, doc.contentW * 0.14, doc.contentW * 0.15, doc.contentW * 0.14, doc.contentW * 0.14, doc.contentW * 0.15];
@@ -3596,7 +3978,6 @@
         lines.push(['Grand Total', fmt2(ov.gt.log91), fmt2(ov.gt.log102), fmt2(ov.gt.logTot), fmt2(ov.gt.s91), fmt2(ov.gt.s102), fmt2(ov.gt.soldTot)].join(','));
         exportFile('SheetInfo_Overall_Report_' + todayISO() + '.csv', lines.join('\r\n'), 'text/csv;charset=utf-8');
       }
-
       function copyOrdersWhatsApp() {
         var list = state.filteredCustomers;
         if (!list.length) { showToast('No Orders', 'No orders to copy.', 'warn'); return; }
@@ -3676,25 +4057,7 @@
         };
       }
 
-      function applyOvPreset(preset) {
-        state.overall.preset = preset;
-        var now = new Date(), to = todayISO(), from = '';
-        if (preset === 'today') { from = to; }
-        else if (preset === '7d') {
-          var d7 = new Date(now.getTime() - 6 * 86400000);
-          from = d7.getFullYear() + '-' + pad2(d7.getMonth() + 1) + '-' + pad2(d7.getDate());
-        } else if (preset === '30d') {
-          var d30 = new Date(now.getTime() - 29 * 86400000);
-          from = d30.getFullYear() + '-' + pad2(d30.getMonth() + 1) + '-' + pad2(d30.getDate());
-        } else if (preset === 'month') {
-          from = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-01';
-        } else {
-          from = ''; to = '';
-        }
-        state.overall.from = from;
-        state.overall.to = to;
-        renderOverall();
-      }
+
 
       function readFileText(file) {
         return new Promise(function (resolve, reject) {
@@ -3767,28 +4130,71 @@
           if (document.visibilityState === 'hidden') saveAllAppData('background');
         });
 
-        // Customer Orders Filters & Exports
-        el.whSelect.addEventListener('change', function () {
-          state.selWh = el.whSelect.value;
-          state.selCust = '__ALL__';
-          el.custSearch.value = 'All Customers (Select All)';
-          renderCustDropdown('');
+        // Multi-Select Filter Dropdown Helpers
+        var multiDropdowns = [
+          { wrap: el.whMulti, dd: el.whDropdown },
+          { wrap: el.repMulti, dd: el.repDropdown },
+          { wrap: el.grpMulti, dd: el.grpDropdown },
+          { wrap: el.custCombo, dd: el.custDropdown, isCust: true },
+          { wrap: el.ovPresetMulti, dd: el.ovPresetDropdown },
+          { wrap: el.ovWhMulti, dd: el.ovWhDropdown }
+        ];
+
+        function closeOtherDropdowns(exceptDd) {
+          multiDropdowns.forEach(function (m) {
+            if (m.dd !== exceptDd) {
+              m.dd.classList.remove('open');
+              if (m.isCust) updateCustSearchDisplay();
+            }
+          });
+        }
+
+        // Customer Orders Multi-Select Filters & Exports
+        el.whBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var wasOpen = el.whDropdown.classList.contains('open');
+          closeOtherDropdowns(el.whDropdown);
+          el.whDropdown.classList.toggle('open', !wasOpen);
+        });
+        el.whDropdown.addEventListener('click', function (ev) {
+          var opt = ev.target.closest ? ev.target.closest('.ms-opt') : null;
+          if (!opt) return;
+          ev.stopPropagation();
+          state.selWh = toggleMultiVal(state.selWh, opt.getAttribute('data-v'));
+          populateOrderFilters();
           renderOrders();
         });
-        el.repSelect.addEventListener('change', function () {
-          state.selRep = el.repSelect.value;
-          state.selCust = '__ALL__';
-          el.custSearch.value = 'All Customers (Select All)';
-          renderCustDropdown('');
+
+        el.repBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var wasOpen = el.repDropdown.classList.contains('open');
+          closeOtherDropdowns(el.repDropdown);
+          el.repDropdown.classList.toggle('open', !wasOpen);
+        });
+        el.repDropdown.addEventListener('click', function (ev) {
+          var opt = ev.target.closest ? ev.target.closest('.ms-opt') : null;
+          if (!opt) return;
+          ev.stopPropagation();
+          state.selRep = toggleMultiVal(state.selRep, opt.getAttribute('data-v'));
+          populateOrderFilters();
           renderOrders();
         });
-        el.grpSelect.addEventListener('change', function () {
-          state.selGrp = el.grpSelect.value;
-          state.selCust = '__ALL__';
-          el.custSearch.value = 'All Customers (Select All)';
-          renderCustDropdown('');
+
+        el.grpBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var wasOpen = el.grpDropdown.classList.contains('open');
+          closeOtherDropdowns(el.grpDropdown);
+          el.grpDropdown.classList.toggle('open', !wasOpen);
+        });
+        el.grpDropdown.addEventListener('click', function (ev) {
+          var opt = ev.target.closest ? ev.target.closest('.ms-opt') : null;
+          if (!opt) return;
+          ev.stopPropagation();
+          state.selGrp = toggleMultiVal(state.selGrp, opt.getAttribute('data-v'));
+          populateOrderFilters();
           renderOrders();
         });
+
         el.quickSearch.addEventListener('input', function () {
           state.quickQuery = String(el.quickSearch.value || '');
           el.btnClearQuick.classList.toggle('show', state.quickQuery.length > 0);
@@ -3801,9 +4207,11 @@
           el.quickSearch.focus();
           renderOrders();
         });
+
         el.custSearch.addEventListener('focus', function () {
-          if (el.custSearch.value === 'All Customers (Select All)') el.custSearch.value = '';
-          renderCustDropdown(el.custSearch.value);
+          closeOtherDropdowns(el.custDropdown);
+          el.custSearch.value = '';
+          renderCustDropdown('');
           el.custDropdown.classList.add('open');
         });
         el.custSearch.addEventListener('input', function () {
@@ -3813,32 +4221,40 @@
         el.custDropdown.addEventListener('click', function (ev) {
           var opt = ev.target.closest ? ev.target.closest('.combo-opt') : null;
           if (!opt) return;
+          ev.stopPropagation();
           var val = opt.getAttribute('data-v');
-          state.selCust = val;
-          el.custSearch.value = val === '__ALL__' ? 'All Customers (Select All)' : val;
-          el.custDropdown.classList.remove('open');
+          state.selCust = toggleMultiVal(state.selCust, val);
+          renderCustDropdown(el.custSearch.value);
+          el.custComboBox.classList.toggle('has-sel', state.selCust.length > 0);
+          if (val === '__ALL__') {
+            el.custDropdown.classList.remove('open');
+            updateCustSearchDisplay();
+          }
           renderOrders();
         });
+
         document.addEventListener('click', function (ev) {
-          if (!el.custCombo.contains(ev.target)) {
-            el.custDropdown.classList.remove('open');
-            if (!el.custSearch.value.trim()) {
-              el.custSearch.value = state.selCust === '__ALL__' ? 'All Customers (Select All)' : state.selCust;
+          multiDropdowns.forEach(function (m) {
+            if (m.wrap && !m.wrap.contains(ev.target) && m.dd.classList.contains('open')) {
+              m.dd.classList.remove('open');
+              if (m.isCust) updateCustSearchDisplay();
             }
-          }
+          });
         });
+
         el.btnResetFilters.addEventListener('click', function () {
-          state.selWh = '__ALL__'; state.selRep = '__ALL__'; state.selGrp = '__ALL__'; state.selCust = '__ALL__'; state.quickQuery = '';
-          el.whSelect.value = '__ALL__'; el.repSelect.value = '__ALL__'; el.grpSelect.value = '__ALL__';
-          el.custSearch.value = 'All Customers (Select All)';
+          state.selWh = []; state.selRep = []; state.selGrp = []; state.selCust = []; state.quickQuery = '';
           el.quickSearch.value = ''; el.btnClearQuick.classList.remove('show');
-          renderCustDropdown(''); renderOrders();
+          closeOtherDropdowns(null);
+          populateOrderFilters(); renderOrders();
         });
         el.btnOrdersWA.addEventListener('click', copyOrdersWhatsApp);
         el.btnOrdersPdf.addEventListener('click', exportOrdersPdf);
+        el.btnOrdersXlsOld.addEventListener('click', exportOrdersXls);
         el.btnOrdersXls.addEventListener('click', exportOrdersXlsx);
 
         // Sales Report Exports
+        el.btnSrXlsOld.addEventListener('click', exportSalesXls);
         el.btnSrXls.addEventListener('click', exportSalesXlsx);
         el.btnSrPdf.addEventListener('click', exportSalesPdf);
         el.btnSrPrint.addEventListener('click', function () { window.print(); });
@@ -3854,8 +4270,32 @@
           el.btnOvMerged.classList.add('active'); el.btnOvLive.classList.remove('active');
           renderOverall();
         });
-        el.ovPreset.addEventListener('change', function () { applyOvPreset(el.ovPreset.value); });
-        el.ovWh.addEventListener('change', function () { state.overall.wh = el.ovWh.value; renderOverall(); });
+        el.ovPresetBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var wasOpen = el.ovPresetDropdown.classList.contains('open');
+          closeOtherDropdowns(el.ovPresetDropdown);
+          el.ovPresetDropdown.classList.toggle('open', !wasOpen);
+        });
+        el.ovPresetDropdown.addEventListener('click', function (ev) {
+          var opt = ev.target.closest ? ev.target.closest('.ms-opt') : null;
+          if (!opt) return;
+          ev.stopPropagation();
+          state.overall.presets = toggleMultiVal(state.overall.presets, opt.getAttribute('data-v'));
+          renderOverall();
+        });
+        el.ovWhBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var wasOpen = el.ovWhDropdown.classList.contains('open');
+          closeOtherDropdowns(el.ovWhDropdown);
+          el.ovWhDropdown.classList.toggle('open', !wasOpen);
+        });
+        el.ovWhDropdown.addEventListener('click', function (ev) {
+          var opt = ev.target.closest ? ev.target.closest('.ms-opt') : null;
+          if (!opt) return;
+          ev.stopPropagation();
+          state.overall.wh = toggleMultiVal(state.overall.wh, opt.getAttribute('data-v'));
+          renderOverall();
+        });
         el.tabOvDaily.addEventListener('click', function () {
           el.tabOvDaily.classList.add('active'); el.tabOvGroup.classList.remove('active');
           el.ovDailyCard.style.display = 'block'; el.ovGroupCard.style.display = 'none';
@@ -3884,6 +4324,7 @@
         el.ovChartWrap.addEventListener('mouseleave', function () { el.chartTip.style.display = 'none'; });
         el.btnOvCsv.addEventListener('click', exportOverallCsv);
         el.btnOvPdf.addEventListener('click', exportOverallPdf);
+        el.btnOvXlsOld.addEventListener('click', exportOverallXls);
         el.btnOvXls.addEventListener('click', exportOverallXlsx);
 
         // Notifications Drawer
@@ -3911,11 +4352,11 @@
           var cust = card.getAttribute('data-cust');
           if (cust) {
             state.activeView = 'orders';
-            state.selWh = '__ALL__'; state.selRep = '__ALL__'; state.selGrp = '__ALL__'; state.selCust = cust; state.quickQuery = '';
-            el.whSelect.value = '__ALL__'; el.repSelect.value = '__ALL__'; el.grpSelect.value = '__ALL__';
-            el.custSearch.value = cust;
+            state.selWh = []; state.selRep = []; state.selGrp = []; state.selCust = [cust]; state.quickQuery = '';
             el.quickSearch.value = ''; el.btnClearQuick.classList.remove('show');
             el.notifDrawer.classList.remove('open');
+            closeOtherDropdowns(null);
+            populateOrderFilters();
             showActiveView(); renderOrders();
           }
         });
@@ -4002,11 +4443,16 @@
           'btnGoogleSheet', 'sideDot', 'sideModeText', 'sideLastSync', 'sideCountdown',
           'btnSyncNow', 'syncSpinner', 'btnPauseSync', 'btnLandscape', 'btnExit',
           'viewWelcome', 'btnWelcomeConnect', 'btnWelcomeCsv',
-          'viewOrders', 'whSelect', 'repSelect', 'grpSelect', 'custCombo', 'custSearch', 'custDropdown', 'quickSearch', 'btnClearQuick',
-          'btnResetFilters', 'btnOrdersWA', 'btnOrdersPdf', 'btnOrdersXls', 'ordersGrid', 'ordersEmpty',
-          'viewReport', 'srDatePill', 'btnSrXls', 'btnSrPdf', 'btnSrPrint', 'thSalesAsOf', 'srBody', 'srMaxDelDate',
-          'viewOverall', 'btnOvLive', 'btnOvMerged', 'ovHistCount', 'ovPreset', 'ovWh',
-          'btnOvCsv', 'btnOvPdf', 'btnOvXls', 'tabOvDaily', 'tabOvGroup',
+          'viewOrders', 'whMulti', 'whBtn', 'whBtnLbl', 'whDropdown',
+          'repMulti', 'repBtn', 'repBtnLbl', 'repDropdown',
+          'grpMulti', 'grpBtn', 'grpBtnLbl', 'grpDropdown',
+          'custCombo', 'custComboBox', 'custSearch', 'custDropdown', 'quickSearch', 'btnClearQuick',
+          'btnResetFilters', 'btnOrdersWA', 'btnOrdersPdf', 'btnOrdersXlsOld', 'btnOrdersXls', 'ordersGrid', 'ordersEmpty',
+          'viewReport', 'srDatePill', 'btnSrXlsOld', 'btnSrXls', 'btnSrPdf', 'btnSrPrint', 'thSalesAsOf', 'srBody', 'srMaxDelDate',
+          'viewOverall', 'btnOvLive', 'btnOvMerged', 'ovHistCount',
+          'ovPresetMulti', 'ovPresetBtn', 'ovPresetBtnLbl', 'ovPresetDropdown',
+          'ovWhMulti', 'ovWhBtn', 'ovWhBtnLbl', 'ovWhDropdown',
+          'btnOvCsv', 'btnOvPdf', 'btnOvXlsOld', 'btnOvXls', 'tabOvDaily', 'tabOvGroup',
           'ovDailyCard', 'ovDailyHead', 'ovDailyBody', 'ovGroupCard', 'ovGroupHead', 'ovGroupBody', 'ovChartWrap',
           'chartTip', 'toastWrap', 'notifDrawer', 'btnCloseNotif', 'btnChime',
           'btnMarkRead', 'btnClearNotifs', 'notifList',
@@ -4043,7 +4489,9 @@
         showActiveView();
         renderNotifs();
         startTimer();
-        logDiag('Sheet Info initialized (.xlsx & PDF export enabled).');
+        populateOrderFilters();
+        renderOverallFilters();
+        logDiag('Sheet Info initialized (Multi-Select Filters, .xls, .xlsx & PDF export enabled).');
 
         if (state.config && (state.config.mode === 'public' || state.config.mode === 'script' || state.config.mode === 'sample')) {
           runSync(false, false);
